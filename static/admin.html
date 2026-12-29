@@ -1,0 +1,1161 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Admin Dashboard - Donation Tracker</title>
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <link rel="stylesheet" href="/static/theme.css">
+  <script src="/static/theme.js"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap');
+    body { font-family: 'Plus Jakarta Sans', sans-serif; }
+    .font-mono { font-family: 'JetBrains Mono', monospace; }
+  </style>
+</head>
+<body class="bg-[#f0f2f5] text-slate-800 min-h-screen flex flex-col selection:bg-emerald-600 selection:text-white">
+
+  <!-- Navbar -->
+  <nav class="bg-white border-b border-slate-200/90 sticky top-0 z-40 shadow-sm">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+      
+      <!-- Brand Logo -->
+      <div class="flex items-center space-x-3">
+        <a href="/" class="flex items-center space-x-3">
+          <div class="w-9 h-9 rounded-xl bg-gradient-to-tr from-emerald-600 to-indigo-600 flex items-center justify-center text-white shadow-md shadow-emerald-600/20">
+            <i class="fa-solid fa-shield-halved text-base"></i>
+          </div>
+          <div>
+            <span class="font-extrabold text-base tracking-tight text-slate-900 block leading-tight">Donation Tracker</span>
+            <span class="text-[10px] text-purple-700 font-bold uppercase tracking-wider block">Administrator Console</span>
+          </div>
+        </a>
+      </div>
+
+      <!-- Controls -->
+      <div class="flex items-center space-x-4">
+        <!-- Light / Dark Theme Button -->
+        <button type="button" onclick="toggleTheme()" class="theme-toggle-btn" title="Toggle Light / Dark Theme">
+          <i class="fa-solid fa-moon theme-toggle-icon"></i>
+          <span class="theme-toggle-label hidden sm:inline">Dark</span>
+        </button>
+
+        <div class="hidden sm:flex items-center gap-2 px-3 py-1 rounded-full text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
+          <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+          <span>Random Forest: 500 Indian Bills Trained (100% Acc)</span>
+        </div>
+
+        <div class="text-right">
+          <div class="text-xs font-bold text-slate-900" id="adminName">System Admin</div>
+          <div class="text-[10px] text-slate-500 font-mono">admin@system.com</div>
+        </div>
+
+        <button onclick="logout()" title="Logout"
+          class="p-2 rounded-xl text-slate-500 hover:text-rose-600 hover:bg-slate-100 transition text-sm">
+          <i class="fa-solid fa-arrow-right-from-bracket"></i>
+        </button>
+      </div>
+
+    </div>
+  </nav>
+
+  <!-- Main Container -->
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 flex-grow space-y-8 w-full">
+
+    <!-- Notification Toast -->
+    <div id="toast" class="hidden fixed bottom-6 right-6 max-w-md p-4 rounded-xl text-xs font-semibold border shadow-xl z-50 transition-all"></div>
+
+    <!-- Top Stats Row (Interactive Navigation) -->
+    <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-7 gap-3">
+      <div onclick="switchTab('donors')" class="bg-white hover:bg-slate-50 border border-slate-200 rounded-2xl p-4 shadow-sm cursor-pointer transition group">
+        <span class="text-[10px] uppercase font-bold text-slate-400 group-hover:text-slate-600">Total Donors</span>
+        <div class="text-2xl font-extrabold text-slate-900 mt-1" id="statDonors">0</div>
+      </div>
+      <div onclick="switchTab('ngos')" class="bg-white hover:bg-slate-50 border border-slate-200 rounded-2xl p-4 shadow-sm cursor-pointer transition group">
+        <span class="text-[10px] uppercase font-bold text-slate-400 group-hover:text-blue-500">Total NGOs</span>
+        <div class="text-2xl font-extrabold text-blue-600 mt-1" id="statNgos">0</div>
+      </div>
+      <div onclick="switchTab('pending')" class="bg-white hover:bg-slate-50 border border-slate-200 rounded-2xl p-4 shadow-sm cursor-pointer transition group">
+        <span class="text-[10px] uppercase font-bold text-slate-400 group-hover:text-amber-500">Pending NGOs</span>
+        <div class="text-2xl font-extrabold text-amber-600 mt-1" id="statPendingNgos">0</div>
+      </div>
+      <div onclick="switchTab('allbills')" class="bg-white hover:bg-slate-50 border border-slate-200 rounded-2xl p-4 shadow-sm cursor-pointer transition group">
+        <span class="text-[10px] uppercase font-bold text-slate-400 group-hover:text-emerald-500">All Bills Uploaded</span>
+        <div class="text-2xl font-extrabold text-slate-900 mt-1" id="statTotalExpenses">0</div>
+      </div>
+      <div onclick="switchTab('flagged')" class="bg-white hover:bg-slate-50 border border-slate-200 rounded-2xl p-4 shadow-sm cursor-pointer transition group">
+        <span class="text-[10px] uppercase font-bold text-slate-400 group-hover:text-rose-500">AI-Flagged Bills</span>
+        <div class="text-2xl font-extrabold text-rose-600 mt-1" id="statFlaggedExpenses">0</div>
+      </div>
+      <div onclick="switchTab('rejected')" class="bg-white hover:bg-slate-50 border border-slate-200 rounded-2xl p-4 shadow-sm cursor-pointer transition group">
+        <span class="text-[10px] uppercase font-bold text-slate-400 group-hover:text-rose-600">Rejected Bills</span>
+        <div class="text-2xl font-extrabold text-rose-700 mt-1" id="statRejectedExpenses">0</div>
+      </div>
+      <div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm">
+        <span class="text-[10px] uppercase font-bold text-slate-400">Total Sepolia ETH</span>
+        <div class="text-2xl font-extrabold text-emerald-600 mt-1" id="statEthRaised">0 ETH</div>
+      </div>
+    </div>
+
+    <!-- Admin Section Tabs -->
+    <div class="flex items-center gap-2 border-b border-slate-200 pb-2 text-xs font-bold">
+      <button onclick="switchTab('donors')" id="tabBtn-donors" class="px-4 py-2 rounded-xl bg-slate-900 text-white shadow-sm transition flex items-center gap-2">
+        <i class="fa-solid fa-users"></i>
+        <span>Donors Directory</span>
+        <span id="tabCountDonors" class="px-1.5 py-0.2 rounded-full text-[10px] bg-white/20 text-white font-mono">0</span>
+      </button>
+
+      <button onclick="switchTab('ngos')" id="tabBtn-ngos" class="px-4 py-2 rounded-xl text-slate-600 hover:text-slate-900 hover:bg-white transition flex items-center gap-2">
+        <i class="fa-solid fa-building-ngo"></i>
+        <span>NGOs Directory</span>
+        <span id="tabCountNgos" class="px-1.5 py-0.2 rounded-full text-[10px] bg-slate-200 text-slate-700 font-mono">0</span>
+      </button>
+
+      <!-- TAB: ALL BILLS & INVOICES LEDGER (AUTO-APPROVED, FLAGGED, DUPLICATES) -->
+      <button onclick="switchTab('allbills')" id="tabBtn-allbills" class="px-4 py-2 rounded-xl text-slate-600 hover:text-slate-900 hover:bg-white transition flex items-center gap-2">
+        <i class="fa-solid fa-receipt text-emerald-600"></i>
+        <span>All Bills Ledger</span>
+        <span id="tabCountAllBills" class="px-1.5 py-0.2 rounded-full text-[10px] bg-emerald-100 text-emerald-800 font-mono">0</span>
+      </button>
+
+      <button onclick="switchTab('flagged')" id="tabBtn-flagged" class="px-4 py-2 rounded-xl text-slate-600 hover:text-slate-900 hover:bg-white transition flex items-center gap-2">
+        <i class="fa-solid fa-triangle-exclamation text-rose-500"></i>
+        <span>High-Risk Bills</span>
+        <span id="tabCountFlagged" class="px-1.5 py-0.2 rounded-full text-[10px] bg-rose-100 text-rose-700 font-mono">0</span>
+      </button>
+
+      <!-- TAB: REJECTED BILLS & BLOCKED INVOICES -->
+      <button onclick="switchTab('rejected')" id="tabBtn-rejected" class="px-4 py-2 rounded-xl text-slate-600 hover:text-slate-900 hover:bg-white transition flex items-center gap-2">
+        <i class="fa-solid fa-ban text-rose-500"></i>
+        <span>Rejected Bills</span>
+        <span id="tabCountRejected" class="px-1.5 py-0.2 rounded-full text-[10px] bg-rose-100 text-rose-700 font-mono">0</span>
+      </button>
+
+      <button onclick="switchTab('pending')" id="tabBtn-pending" class="px-4 py-2 rounded-xl text-slate-600 hover:text-slate-900 hover:bg-white transition flex items-center gap-2">
+        <i class="fa-solid fa-clock text-amber-500"></i>
+        <span>Pending Approvals</span>
+        <span id="tabCountPending" class="px-1.5 py-0.2 rounded-full text-[10px] bg-amber-100 text-amber-800 font-mono">0</span>
+      </button>
+
+      <div class="ml-auto">
+        <button onclick="refreshAdminData()" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 transition flex items-center gap-1.5 shadow-sm">
+          <i class="fa-solid fa-rotate text-emerald-600"></i> Refresh
+        </button>
+      </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- TAB 1: DONORS DIRECTORY (FEATURE 1 + FEATURE 3: KEEP OR BAN) -->
+    <!-- ===================================================================== -->
+    <section id="section-donors" class="space-y-4">
+      <div class="flex items-center justify-between">
+        <div>
+          <h2 class="text-base font-bold text-slate-900 flex items-center gap-2">
+            <i class="fa-solid fa-user-group text-emerald-600"></i> Registered Donors
+          </h2>
+          <p class="text-xs text-slate-500">Manage all registered philanthropists. You can keep active accounts or ban bad actors.</p>
+        </div>
+      </div>
+
+      <div class="bg-white border border-slate-200/90 rounded-2xl overflow-hidden shadow-sm">
+        <div class="overflow-x-auto">
+          <table class="w-full text-left text-xs">
+            <thead class="bg-slate-50 border-b border-slate-200 text-slate-500 font-semibold uppercase tracking-wider text-[11px]">
+              <tr>
+                <th class="py-3.5 px-5">Donor Name</th>
+                <th class="py-3.5 px-5">Email Address</th>
+                <th class="py-3.5 px-5">Sepolia Wallet</th>
+                <th class="py-3.5 px-5">Donations Total</th>
+                <th class="py-3.5 px-5">Account Status</th>
+                <th class="py-3.5 px-5 text-right">Admin Action</th>
+              </tr>
+            </thead>
+            <tbody id="donorsTableBody" class="divide-y divide-slate-100 text-slate-600">
+              <tr><td colspan="6" class="py-6 text-center text-slate-400">Loading donor directory...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- TAB 2: NGOS DIRECTORY (FEATURE 2 + FEATURE 3: KEEP OR BAN) -->
+    <!-- ===================================================================== -->
+    <section id="section-ngos" class="space-y-4 hidden">
+      <div class="flex items-center justify-between">
+        <div>
+          <h2 class="text-base font-bold text-slate-900 flex items-center gap-2">
+            <i class="fa-solid fa-building-ngo text-blue-600"></i> Registered NGO Organizations
+          </h2>
+          <p class="text-xs text-slate-500">Complete listing of charities. Review verification milestones and toggle Keep / Ban status.</p>
+        </div>
+      </div>
+
+      <div class="bg-white border border-slate-200/90 rounded-2xl overflow-hidden shadow-sm">
+        <div class="overflow-x-auto">
+          <table class="w-full text-left text-xs">
+            <thead class="bg-slate-50 border-b border-slate-200 text-slate-500 font-semibold uppercase tracking-wider text-[11px]">
+              <tr>
+                <th class="py-3.5 px-5">NGO Organization Name</th>
+                <th class="py-3.5 px-5">Contact Email</th>
+                <th class="py-3.5 px-5">Receiving Wallet</th>
+                <th class="py-3.5 px-5">Verification</th>
+                <th class="py-3.5 px-5">Account Status</th>
+                <th class="py-3.5 px-5 text-right">Admin Action</th>
+              </tr>
+            </thead>
+            <tbody id="ngosTableBody" class="divide-y divide-slate-100 text-slate-600">
+              <tr><td colspan="6" class="py-6 text-center text-slate-400">Loading NGO directory...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- TAB: ALL BILLS & INVOICES LEDGER (SEE EACH AND EVERY BILL) -->
+    <!-- ===================================================================== -->
+    <section id="section-allbills" class="space-y-4 hidden">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div>
+          <h2 class="text-base font-bold text-slate-900 flex items-center gap-2">
+            <i class="fa-solid fa-receipt text-emerald-600"></i> All Expense Bills Ledger
+          </h2>
+          <p class="text-xs text-slate-500">Audit every bill uploaded across all NGOs, including Auto-Approved, High-Risk, and Duplicates.</p>
+        </div>
+
+        <!-- Filter Pills -->
+        <div class="flex items-center flex-wrap gap-1.5 text-xs">
+          <button onclick="filterAllBills('ALL')" id="filterBtn-ALL" class="px-3 py-1 rounded-lg bg-slate-900 text-white font-bold transition">All (<span id="countFilterAll">0</span>)</button>
+          <button onclick="filterAllBills('AUTO_APPROVED')" id="filterBtn-AUTO_APPROVED" class="px-3 py-1 rounded-lg bg-slate-100 text-slate-600 hover:bg-slate-200 font-bold transition">Auto-Approved (<span id="countFilterAuto">0</span>)</button>
+          <button onclick="filterAllBills('FLAGGED_FOR_ADMIN')" id="filterBtn-FLAGGED_FOR_ADMIN" class="px-3 py-1 rounded-lg bg-slate-100 text-slate-600 hover:bg-slate-200 font-bold transition">High-Risk (<span id="countFilterFlagged">0</span>)</button>
+          <button onclick="filterAllBills('REJECTED_DUPLICATE')" id="filterBtn-REJECTED_DUPLICATE" class="px-3 py-1 rounded-lg bg-slate-100 text-slate-600 hover:bg-slate-200 font-bold transition">Duplicates (<span id="countFilterDuplicate">0</span>)</button>
+          <button onclick="filterAllBills('ADMIN_APPROVED')" id="filterBtn-ADMIN_APPROVED" class="px-3 py-1 rounded-lg bg-slate-100 text-slate-600 hover:bg-slate-200 font-bold transition">Approved (<span id="countFilterAdminApproved">0</span>)</button>
+          <button onclick="filterAllBills('ADMIN_REJECTED')" id="filterBtn-ADMIN_REJECTED" class="px-3 py-1 rounded-lg bg-slate-100 text-slate-600 hover:bg-slate-200 font-bold transition">Rejected (<span id="countFilterAdminRejected">0</span>)</button>
+        </div>
+      </div>
+
+      <div class="bg-white border border-slate-200/90 rounded-2xl overflow-hidden shadow-sm">
+        <div class="overflow-x-auto">
+          <table class="w-full text-left text-xs">
+            <thead class="bg-slate-50 border-b border-slate-200 text-slate-500 font-semibold uppercase tracking-wider text-[11px]">
+              <tr>
+                <th class="py-3.5 px-5">Bill # & NGO</th>
+                <th class="py-3.5 px-5">Vendor & Description</th>
+                <th class="py-3.5 px-5">Amount ($)</th>
+                <th class="py-3.5 px-5">AI Risk Score</th>
+                <th class="py-3.5 px-5">Audit Status</th>
+                <th class="py-3.5 px-5">Date</th>
+                <th class="py-3.5 px-5 text-right">Inspect Document</th>
+              </tr>
+            </thead>
+            <tbody id="allBillsTableBody" class="divide-y divide-slate-100 text-slate-600">
+              <tr><td colspan="7" class="py-6 text-center text-slate-400">Loading all expense bills...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- TAB 3: HIGH-RISK AI FLAGGED BILLS -->
+    <!-- ===================================================================== -->
+    <section id="section-flagged" class="space-y-4 hidden">
+      <div>
+        <h2 class="text-base font-bold text-slate-900 flex items-center gap-2">
+          <i class="fa-solid fa-triangle-exclamation text-rose-500"></i> AI-Flagged High-Risk Invoices (&ge; 20% Risk)
+        </h2>
+        <p class="text-xs text-slate-500">Invoices intercepted by Random Forest heuristics requiring manual forensic audit.</p>
+      </div>
+
+      <div id="flaggedContainer" class="space-y-4">
+        <div class="py-8 text-center text-slate-400 border border-slate-200 rounded-2xl bg-white">Loading flagged invoices...</div>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- TAB: REJECTED BILLS & BLOCKED CLAIMS (SEE REJECTED BILLS) -->
+    <!-- ===================================================================== -->
+    <section id="section-rejected" class="space-y-4 hidden">
+      <div>
+        <h2 class="text-base font-bold text-slate-900 flex items-center gap-2">
+          <i class="fa-solid fa-ban text-rose-500"></i> Rejected Bills & Blocked Claims
+        </h2>
+        <p class="text-xs text-slate-500">Audit all invoices denied due to SHA-256 duplicate collision, duplicate invoice claims, or manual administrator rejection.</p>
+      </div>
+
+      <div class="bg-white border border-slate-200/90 rounded-2xl overflow-hidden shadow-sm">
+        <div class="overflow-x-auto">
+          <table class="w-full text-left text-xs">
+            <thead class="bg-slate-50 border-b border-slate-200 text-slate-500 font-semibold uppercase tracking-wider text-[11px]">
+              <tr>
+                <th class="py-3.5 px-5">Bill # & NGO</th>
+                <th class="py-3.5 px-5">Vendor & Description</th>
+                <th class="py-3.5 px-5">Amount ($)</th>
+                <th class="py-3.5 px-5">Risk Score</th>
+                <th class="py-3.5 px-5">Rejection Reason</th>
+                <th class="py-3.5 px-5">Date</th>
+                <th class="py-3.5 px-5 text-right">Inspect Document</th>
+              </tr>
+            </thead>
+            <tbody id="rejectedTableBody" class="divide-y divide-slate-100 text-slate-600">
+              <tr><td colspan="7" class="py-6 text-center text-slate-400">Loading rejected bills...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- TAB 4: PENDING NGO APPROVALS QUEUE -->
+    <!-- ===================================================================== -->
+    <section id="section-pending" class="space-y-4 hidden">
+      <div>
+        <h2 class="text-base font-bold text-slate-900 flex items-center gap-2">
+          <i class="fa-solid fa-clock-rotate-left text-amber-500"></i> Pending NGO Applications
+        </h2>
+        <p class="text-xs text-slate-500">Verify new charity applications before they can create campaigns.</p>
+      </div>
+
+      <div class="bg-white border border-slate-200/90 rounded-2xl overflow-hidden shadow-sm">
+        <div class="overflow-x-auto">
+          <table class="w-full text-left text-xs">
+            <thead class="bg-slate-50 border-b border-slate-200 text-slate-500 font-semibold uppercase tracking-wider text-[11px]">
+              <tr>
+                <th class="py-3.5 px-5">NGO Name</th>
+                <th class="py-3.5 px-5">Official Email</th>
+                <th class="py-3.5 px-5">Sepolia Payout Address</th>
+                <th class="py-3.5 px-5">Applied Date</th>
+                <th class="py-3.5 px-5 text-right">Approval Action</th>
+              </tr>
+            </thead>
+            <tbody id="pendingTableBody" class="divide-y divide-slate-100 text-slate-600">
+              <tr><td colspan="5" class="py-6 text-center text-slate-400">Checking pending queue...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Admin Bill Review & Inspection Modal -->
+  <div id="adminBillModal" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4 overflow-y-auto">
+    <div class="bg-white border border-slate-200 rounded-2xl max-w-2xl w-full p-6 shadow-2xl relative text-xs my-8 max-h-[90vh] flex flex-col">
+      
+      <!-- Modal Header -->
+      <div class="flex items-center justify-between pb-3 border-b border-slate-100 flex-shrink-0">
+        <div>
+          <h3 class="font-bold text-slate-900 text-sm flex items-center gap-2">
+            <i class="fa-solid fa-file-invoice text-emerald-600"></i>
+            <span>Inspect Uploaded Bill</span>
+            <span id="modalBillIdBadge" class="px-2 py-0.5 rounded-full text-[10px] font-mono bg-slate-100 text-slate-600 border">#1</span>
+          </h3>
+          <p class="text-[11px] text-slate-500" id="modalBillSubtitle">Audit invoice attachment, review AI fraud analysis, and decide approval.</p>
+        </div>
+        <button onclick="closeAdminBillModal()" class="text-slate-400 hover:text-slate-700 text-lg p-1">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+
+      <!-- Modal Body (Scrollable) -->
+      <div class="py-4 space-y-4 overflow-y-auto flex-grow pr-1">
+        
+        <!-- Key Metrics Row -->
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+          <div class="bg-slate-50 p-2.5 rounded-xl border border-slate-200">
+            <span class="text-[10px] uppercase font-bold text-slate-400 block">Claimed Amount</span>
+            <span id="modalClaimedAmount" class="text-sm font-extrabold text-slate-900">$0.00</span>
+          </div>
+          <div class="bg-slate-50 p-2.5 rounded-xl border border-slate-200">
+            <span class="text-[10px] uppercase font-bold text-slate-400 block">AI Risk Score</span>
+            <span id="modalRiskScore" class="text-sm font-extrabold text-rose-600">0%</span>
+          </div>
+          <div class="bg-slate-50 p-2.5 rounded-xl border border-slate-200">
+            <span class="text-[10px] uppercase font-bold text-slate-400 block">Vendor</span>
+            <span id="modalVendorName" class="text-xs font-bold text-slate-800 truncate block">Vendor</span>
+          </div>
+          <div class="bg-slate-50 p-2.5 rounded-xl border border-slate-200">
+            <span class="text-[10px] uppercase font-bold text-slate-400 block">Tax ID / Code</span>
+            <span id="modalVendorCode" class="text-xs font-mono font-bold text-slate-800 truncate block">N/A</span>
+          </div>
+        </div>
+
+        <!-- Live Uploaded Bill Document Preview -->
+        <div class="bg-slate-50 p-3.5 rounded-xl border border-slate-200 space-y-2">
+          <div class="flex items-center justify-between">
+            <span class="text-[10px] uppercase font-bold text-slate-500 flex items-center gap-1.5">
+              <i class="fa-solid fa-paperclip text-emerald-600"></i> Uploaded Bill Document: <span id="modalFilename" class="font-mono text-slate-800">invoice.pdf</span>
+            </span>
+            <a id="modalExternalLink" href="#" target="_blank" class="text-emerald-700 hover:text-emerald-800 font-bold text-[11px] flex items-center gap-1">
+              <i class="fa-solid fa-arrow-up-right-from-square"></i> Open in New Tab
+            </a>
+          </div>
+          
+          <!-- Viewer Container -->
+          <div id="modalDocumentViewer" class="min-h-[160px] max-h-[300px] bg-white rounded-xl border border-slate-200 overflow-auto flex items-center justify-center p-2">
+            <!-- Dynamically populated document viewer (img, iframe, or pre) -->
+          </div>
+        </div>
+
+        <!-- AI Risk Reasons -->
+        <div class="bg-slate-50 p-3 rounded-xl border border-amber-200/60 space-y-1.5">
+          <span class="text-[10px] font-bold text-amber-700 uppercase flex items-center gap-1.5">
+            <i class="fa-solid fa-robot"></i> AI Fraud Engine Analysis:
+          </span>
+          <div id="modalRiskReasons" class="space-y-1 text-slate-700"></div>
+        </div>
+
+        <!-- SHA-256 Digest -->
+        <div class="bg-slate-50 p-2.5 rounded-xl border border-slate-200 flex items-center justify-between">
+          <span class="text-[10px] uppercase font-bold text-slate-400">Cryptographic SHA-256:</span>
+          <span id="modalFileHash" class="font-mono text-[10px] text-slate-600 select-all"></span>
+        </div>
+
+        <!-- Reviewer Notes -->
+        <div class="space-y-1">
+          <label class="text-[10px] font-bold uppercase text-slate-500">Administrator Audit Notes</label>
+          <input type="text" id="modalAdminNotes" placeholder="Optional audit notes (e.g. 'Verified authentic vendor invoice')..."
+            class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-1 focus:ring-emerald-600">
+        </div>
+
+      </div>
+
+      <!-- Modal Footer Action Buttons -->
+      <div class="pt-3 border-t border-slate-100 flex items-center justify-end gap-2 flex-shrink-0">
+        <button onclick="closeAdminBillModal()"
+          class="py-2 px-4 rounded-xl text-slate-600 hover:bg-slate-100 font-semibold text-xs transition">
+          Cancel
+        </button>
+        <button onclick="submitModalDecision('REJECT')"
+          class="py-2 px-4 rounded-xl bg-white border border-rose-300 text-rose-700 hover:bg-rose-50 font-bold text-xs transition flex items-center gap-1.5">
+          <i class="fa-solid fa-ban"></i> Reject Bill
+        </button>
+        <button onclick="submitModalDecision('APPROVE')"
+          class="py-2 px-5 rounded-xl bg-[#16a34a] hover:bg-[#15803d] text-white font-bold text-xs shadow-sm transition flex items-center gap-1.5">
+          <i class="fa-solid fa-check"></i> Approve Bill
+        </button>
+      </div>
+
+    </div>
+  </div>
+
+  <script>
+    let activeTab = 'donors';
+    let donorsList = [];
+    let ngosList = [];
+    let allBillsList = [];
+    let flaggedList = [];
+    let rejectedList = [];
+    let pendingList = [];
+    let currentBillFilter = 'ALL';
+
+    window.addEventListener('DOMContentLoaded', async () => {
+      const stored = localStorage.getItem('currentUser');
+      if (stored) {
+        const u = JSON.parse(stored);
+        if (u.role === 'admin') {
+          document.getElementById('adminName').innerText = u.name;
+        }
+      }
+
+      const urlParams = new URLSearchParams(window.location.search);
+      const tabParam = urlParams.get('tab');
+      if (tabParam && ['donors', 'ngos', 'allbills', 'flagged', 'rejected', 'pending'].includes(tabParam)) {
+        switchTab(tabParam);
+      }
+
+      await refreshAdminData();
+
+      // Auto-poll every 5 seconds so newly uploaded bills appear in real-time
+      setInterval(async () => {
+        try {
+          await refreshAdminData();
+        } catch (e) {
+          console.warn("Auto-refresh poll error:", e);
+        }
+      }, 5000);
+    });
+
+    function logout() {
+      localStorage.removeItem('currentUser');
+      window.location.href = '/admin-login';
+    }
+
+    function showToast(msg, isError = false) {
+      const toast = document.getElementById('toast');
+      toast.classList.remove('hidden');
+      if (isError) {
+        toast.className = "fixed bottom-6 right-6 max-w-md p-4 rounded-xl text-xs font-semibold border bg-rose-50 border-rose-200 text-rose-800 shadow-xl flex items-center gap-2 z-50";
+        toast.innerHTML = `<i class="fa-solid fa-circle-exclamation text-rose-500 text-sm"></i> <span>${msg}</span>`;
+      } else {
+        toast.className = "fixed bottom-6 right-6 max-w-md p-4 rounded-xl text-xs font-semibold border bg-emerald-50 border-emerald-200 text-emerald-800 shadow-xl flex items-center gap-2 z-50";
+        toast.innerHTML = `<i class="fa-solid fa-circle-check text-emerald-600 text-sm"></i> <span>${msg}</span>`;
+      }
+      setTimeout(() => toast.classList.add('hidden'), 4500);
+    }
+
+    function switchTab(tab) {
+      activeTab = tab;
+      ['donors', 'ngos', 'allbills', 'flagged', 'rejected', 'pending'].forEach(t => {
+        const section = document.getElementById(`section-${t}`);
+        const btn = document.getElementById(`tabBtn-${t}`);
+        if (!section || !btn) return;
+        if (t === tab) {
+          section.classList.remove('hidden');
+          btn.className = "px-4 py-2 rounded-xl bg-slate-900 text-white shadow-sm transition flex items-center gap-2";
+        } else {
+          section.classList.add('hidden');
+          btn.className = "px-4 py-2 rounded-xl text-slate-600 hover:text-slate-900 hover:bg-white transition flex items-center gap-2";
+        }
+      });
+    }
+
+    async function refreshAdminData() {
+      await Promise.all([
+        loadAdminStats(),
+        loadDonors(),
+        loadNgos(),
+        loadAllBills(),
+        loadFlaggedExpenses(),
+        loadRejectedExpenses(),
+        loadPendingNgos()
+      ]);
+    }
+
+    // Load Overall Stats
+    async function loadAdminStats() {
+      try {
+        const res = await fetch('/api/admin/stats');
+        if (res.ok) {
+          const stats = await res.json();
+          document.getElementById('statDonors').innerText = stats.total_donors;
+          document.getElementById('statNgos').innerText = stats.total_approved_ngos || 0;
+          document.getElementById('statEthRaised').innerText = `${stats.total_eth_raised} ETH`;
+          document.getElementById('statPendingNgos').innerText = stats.pending_ngos;
+          document.getElementById('statFlaggedExpenses').innerText = stats.flagged_expenses;
+          if (document.getElementById('statTotalExpenses')) {
+            document.getElementById('statTotalExpenses').innerText = stats.total_expenses || 0;
+          }
+          if (document.getElementById('statRejectedExpenses')) {
+            document.getElementById('statRejectedExpenses').innerText = stats.total_rejected_expenses || (stats.admin_rejected_expenses + stats.duplicate_rejected_expenses) || 0;
+          }
+        }
+      } catch (e) {
+        console.warn("Stats error:", e);
+      }
+    }
+
+    // FEATURE 1: LOAD DONORS LIST WITH NAME
+    async function loadDonors() {
+      try {
+        const res = await fetch('/api/admin/donors');
+        if (res.ok) {
+          donorsList = await res.json();
+          renderDonorsTable();
+        }
+      } catch (err) {
+        console.error("Donors fetch error:", err);
+      }
+    }
+
+    function renderDonorsTable() {
+      const tbody = document.getElementById('donorsTableBody');
+      document.getElementById('tabCountDonors').innerText = donorsList.length;
+
+      let bannedCount = 0;
+      donorsList.forEach(d => { if (d.is_banned) bannedCount++; });
+      const statBannedEl = document.getElementById('statBanned');
+      if (statBannedEl) statBannedEl.innerText = bannedCount;
+
+      if (donorsList.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="6" class="py-6 text-center text-slate-400">No registered donors found.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = donorsList.map(d => {
+        const isBanned = d.is_banned;
+        const statusBadge = isBanned
+          ? `<span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-rose-50 text-rose-700 border border-rose-200 flex items-center gap-1 w-fit"><i class="fa-solid fa-ban text-[9px]"></i> Banned</span>`
+          : `<span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 flex items-center gap-1 w-fit"><i class="fa-solid fa-check text-[9px]"></i> Active</span>`;
+
+        const actionBtn = isBanned
+          ? `<button onclick="toggleUserBan(${d.id}, '${escapeHtml(d.name)}')" class="px-3 py-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 font-bold text-[11px] transition flex items-center gap-1 ml-auto">
+               <i class="fa-solid fa-rotate-left text-[10px]"></i> Keep / Unban
+             </button>`
+          : `<button onclick="toggleUserBan(${d.id}, '${escapeHtml(d.name)}')" class="px-3 py-1.5 rounded-lg bg-white hover:bg-rose-50 text-rose-700 border border-rose-200 font-bold text-[11px] transition flex items-center gap-1 ml-auto">
+               <i class="fa-solid fa-ban text-[10px]"></i> Ban Donor
+             </button>`;
+
+        return `
+          <tr class="hover:bg-slate-50/80 transition">
+            <td class="py-3.5 px-5">
+              <div class="font-bold text-slate-900">${escapeHtml(d.name)}</div>
+              <div class="text-[10px] text-slate-400">Joined ${new Date(d.created_at).toLocaleDateString()}</div>
+            </td>
+            <td class="py-3.5 px-5 font-mono text-[11px] text-slate-600">${escapeHtml(d.email)}</td>
+            <td class="py-3.5 px-5 font-mono text-[11px] text-slate-400">${d.wallet_address.slice(0, 8)}...${d.wallet_address.slice(-6)}</td>
+            <td class="py-3.5 px-5">
+              <span class="font-extrabold text-slate-900">${d.total_eth_donated} ETH</span>
+              <span class="text-[10px] text-slate-400 block">${d.donations_count} transfer(s)</span>
+            </td>
+            <td class="py-3.5 px-5">${statusBadge}</td>
+            <td class="py-3.5 px-5 text-right">${actionBtn}</td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    // FEATURE 2: LOAD NGOS LIST WITH NAME
+    async function loadNgos() {
+      try {
+        const res = await fetch('/api/admin/ngos');
+        if (res.ok) {
+          ngosList = await res.json();
+          renderNgosTable();
+        }
+      } catch (err) {
+        console.error("NGOs fetch error:", err);
+      }
+    }
+
+    function renderNgosTable() {
+      const tbody = document.getElementById('ngosTableBody');
+      document.getElementById('tabCountNgos').innerText = ngosList.length;
+      document.getElementById('statNgos').innerText = ngosList.length;
+
+      if (ngosList.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="6" class="py-6 text-center text-slate-400">No NGOs registered.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = ngosList.map(n => {
+        const isBanned = n.is_banned;
+        const approvalBadge = n.is_approved
+          ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">Verified</span>`
+          : `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-50 text-amber-700 border border-amber-200">Pending Review</span>`;
+
+        const statusBadge = isBanned
+          ? `<span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-rose-50 text-rose-700 border border-rose-200 flex items-center gap-1 w-fit"><i class="fa-solid fa-ban text-[9px]"></i> Banned</span>`
+          : `<span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 flex items-center gap-1 w-fit"><i class="fa-solid fa-check text-[9px]"></i> Active</span>`;
+
+        const actionBtn = isBanned
+          ? `<button onclick="toggleUserBan(${n.id}, '${escapeHtml(n.name)}')" class="px-3 py-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 font-bold text-[11px] transition flex items-center gap-1 ml-auto">
+               <i class="fa-solid fa-rotate-left text-[10px]"></i> Keep / Unban
+             </button>`
+          : `<button onclick="toggleUserBan(${n.id}, '${escapeHtml(n.name)}')" class="px-3 py-1.5 rounded-lg bg-white hover:bg-rose-50 text-rose-700 border border-rose-200 font-bold text-[11px] transition flex items-center gap-1 ml-auto">
+               <i class="fa-solid fa-ban text-[10px]"></i> Ban NGO
+             </button>`;
+
+        return `
+          <tr class="hover:bg-slate-50/80 transition">
+            <td class="py-3.5 px-5">
+              <div class="font-bold text-slate-900">${escapeHtml(n.name)}</div>
+              <div class="text-[10px] text-slate-400">${n.campaigns_count} Campaign(s) • ${n.expenses_count} Bill(s)</div>
+            </td>
+            <td class="py-3.5 px-5 font-mono text-[11px] text-slate-600">${escapeHtml(n.email)}</td>
+            <td class="py-3.5 px-5 font-mono text-[11px] text-slate-400">${n.wallet_address.slice(0, 8)}...${n.wallet_address.slice(-6)}</td>
+            <td class="py-3.5 px-5">${approvalBadge}</td>
+            <td class="py-3.5 px-5">${statusBadge}</td>
+            <td class="py-3.5 px-5 text-right">${actionBtn}</td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    // FEATURE 3: ADMIN CAN EITHER KEEP OR BAN THEM
+    async function toggleUserBan(userId, name) {
+      try {
+        const res = await fetch(`/api/admin/users/${userId}/toggle-ban`, { method: 'POST' });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.detail || "Ban toggle failed");
+
+        showToast(data.message, data.is_banned);
+        await Promise.all([loadDonors(), loadNgos()]);
+      } catch (err) {
+        showToast(err.message, true);
+      }
+    }
+
+    // =========================================================================
+    // FEATURE: ALL BILLS & INVOICES LEDGER (SEE EACH AND EVERY BILL)
+    // =========================================================================
+    async function loadAllBills() {
+      try {
+        const res = await fetch('/api/admin/all-expenses');
+        if (res.ok) {
+          allBillsList = await res.json();
+          updateAllBillsFilterCounts();
+          renderAllBillsTable();
+        }
+      } catch (err) {
+        console.error("All bills fetch error:", err);
+      }
+    }
+
+    function updateAllBillsFilterCounts() {
+      document.getElementById('tabCountAllBills').innerText = allBillsList.length;
+      document.getElementById('countFilterAll').innerText = allBillsList.length;
+      document.getElementById('countFilterAuto').innerText = allBillsList.filter(b => b.status === 'AUTO_APPROVED').length;
+      document.getElementById('countFilterFlagged').innerText = allBillsList.filter(b => b.status === 'FLAGGED_FOR_ADMIN').length;
+      document.getElementById('countFilterDuplicate').innerText = allBillsList.filter(b => b.status === 'REJECTED_DUPLICATE').length;
+      document.getElementById('countFilterAdminApproved').innerText = allBillsList.filter(b => b.status === 'ADMIN_APPROVED').length;
+      document.getElementById('countFilterAdminRejected').innerText = allBillsList.filter(b => b.status === 'ADMIN_REJECTED').length;
+    }
+
+    function filterAllBills(status) {
+      currentBillFilter = status;
+      ['ALL', 'AUTO_APPROVED', 'FLAGGED_FOR_ADMIN', 'REJECTED_DUPLICATE', 'ADMIN_APPROVED', 'ADMIN_REJECTED'].forEach(s => {
+        const btn = document.getElementById(`filterBtn-${s}`);
+        if (!btn) return;
+        if (s === status) {
+          btn.className = "px-3 py-1 rounded-lg bg-slate-900 text-white font-bold transition";
+        } else {
+          btn.className = "px-3 py-1 rounded-lg bg-slate-100 text-slate-600 hover:bg-slate-200 font-bold transition";
+        }
+      });
+      renderAllBillsTable();
+    }
+
+    function renderAuditBadge(status) {
+      if (status === 'AUTO_APPROVED') {
+        return `<span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 flex items-center gap-1 w-fit"><i class="fa-solid fa-circle-check text-[9px]"></i> Auto-Approved</span>`;
+      } else if (status === 'FLAGGED_FOR_ADMIN') {
+        return `<span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-amber-50 text-amber-700 border border-amber-200 flex items-center gap-1 w-fit"><i class="fa-solid fa-triangle-exclamation text-[9px]"></i> High-Risk Audit</span>`;
+      } else if (status === 'REJECTED_DUPLICATE') {
+        return `<span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-rose-50 text-rose-700 border border-rose-200 flex items-center gap-1 w-fit"><i class="fa-solid fa-ban text-[9px]"></i> Duplicate Blocked</span>`;
+      } else if (status === 'ADMIN_APPROVED') {
+        return `<span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-blue-50 text-blue-700 border border-blue-200 flex items-center gap-1 w-fit"><i class="fa-solid fa-user-check text-[9px]"></i> Admin Approved</span>`;
+      } else {
+        return `<span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-rose-50 text-rose-700 border border-rose-200 flex items-center gap-1 w-fit"><i class="fa-solid fa-circle-xmark text-[9px]"></i> Admin Rejected</span>`;
+      }
+    }
+
+    function renderAllBillsTable() {
+      const tbody = document.getElementById('allBillsTableBody');
+      let filtered = allBillsList;
+      if (currentBillFilter !== 'ALL') {
+        filtered = allBillsList.filter(b => b.status === currentBillFilter);
+      }
+
+      if (filtered.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="7" class="py-8 text-center text-slate-400 font-semibold">No bills found matching '${currentBillFilter}' status.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = filtered.map(b => {
+        const riskColor = b.risk_score < 20 ? 'text-emerald-700' : (b.risk_score < 70 ? 'text-amber-600' : 'text-rose-600');
+        const formattedDate = new Date(b.created_at).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
+
+        const isIndian = (b.vendor_code && b.vendor_code.length === 15) || (b.risk_factors && b.risk_factors.includes('GSTIN')) || (b.file_filename && b.file_filename.includes('.pdf'));
+        const currSym = isIndian ? '₹' : '$';
+
+        return `
+          <tr class="hover:bg-slate-50/80 transition">
+            <td class="py-3.5 px-5">
+              <div class="flex items-center gap-2">
+                <span class="px-1.5 py-0.5 rounded text-[10px] font-mono bg-slate-100 text-slate-600 border border-slate-200 font-bold">#${b.id}</span>
+                <span class="font-bold text-slate-900">${escapeHtml(b.ngo_name)}</span>
+              </div>
+              <div class="text-[11px] text-slate-400 mt-0.5">${escapeHtml(b.campaign_title || 'General')}</div>
+            </td>
+            <td class="py-3.5 px-5 max-w-xs">
+              <div class="font-semibold text-slate-800">${escapeHtml(b.vendor_name)} <span class="font-mono text-slate-400 text-[10px]">(${escapeHtml(b.vendor_code)})</span></div>
+              <div class="text-[11px] text-slate-500 italic truncate">${escapeHtml(b.description)}</div>
+            </td>
+            <td class="py-3.5 px-5 font-bold text-slate-900">
+              ${currSym}${Number(b.amount).toLocaleString(undefined, { minimumFractionDigits: 2 })}
+            </td>
+            <td class="py-3.5 px-5">
+              <span class="font-extrabold text-xs ${riskColor}">${b.risk_score}%</span>
+            </td>
+            <td class="py-3.5 px-5">
+              ${renderAuditBadge(b.status)}
+            </td>
+            <td class="py-3.5 px-5 text-slate-400 text-[11px] whitespace-nowrap">
+              ${formattedDate}
+            </td>
+            <td class="py-3.5 px-5 text-right whitespace-nowrap">
+              <div class="inline-flex items-center justify-end gap-1.5">
+                <button onclick="openAdminBillModal(${b.id})" title="Inspect Bill & Proof Document"
+                  class="px-2.5 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs shadow-sm transition inline-flex items-center gap-1">
+                  <i class="fa-solid fa-file-invoice text-emerald-400"></i> Inspect
+                </button>
+                ${b.status !== 'ADMIN_APPROVED' ? `
+                  <button onclick="adminReviewBill(${b.id}, 'APPROVE')" title="Approve Bill"
+                    class="px-2.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shadow-sm transition inline-flex items-center gap-1">
+                    <i class="fa-solid fa-check"></i> Approve
+                  </button>
+                ` : `
+                  <span class="px-2 py-1 rounded-xl bg-emerald-50 text-emerald-700 text-[11px] font-bold border border-emerald-200 inline-flex items-center gap-1">
+                    <i class="fa-solid fa-circle-check text-[10px]"></i> Approved
+                  </span>
+                `}
+                ${b.status !== 'ADMIN_REJECTED' && b.status !== 'REJECTED_DUPLICATE' ? `
+                  <button onclick="adminReviewBill(${b.id}, 'REJECT')" title="Reject Bill"
+                    class="px-2.5 py-1.5 rounded-xl bg-white border border-rose-300 text-rose-700 hover:bg-rose-50 font-bold text-xs transition inline-flex items-center gap-1">
+                    <i class="fa-solid fa-ban"></i> Reject
+                  </button>
+                ` : `
+                  <span class="px-2 py-1 rounded-xl bg-rose-50 text-rose-700 text-[11px] font-bold border border-rose-200 inline-flex items-center gap-1">
+                    <i class="fa-solid fa-ban text-[10px]"></i> Rejected
+                  </span>
+                `}
+              </div>
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    // Load High-Risk Flagged Invoices
+    async function loadFlaggedExpenses() {
+      try {
+        const res = await fetch('/api/admin/flagged-expenses');
+        if (res.ok) {
+          flaggedList = await res.json();
+          renderFlaggedContainer();
+        }
+      } catch (err) {
+        console.error("Flagged fetch error:", err);
+      }
+    }
+
+    function renderFlaggedContainer() {
+      const container = document.getElementById('flaggedContainer');
+      document.getElementById('tabCountFlagged').innerText = flaggedList.length;
+
+      if (flaggedList.length === 0) {
+        container.innerHTML = `
+          <div class="py-8 text-center text-slate-400 border border-slate-200 rounded-2xl bg-white">
+            <i class="fa-solid fa-shield-halved text-emerald-500 text-2xl mb-1"></i>
+            <p class="text-xs font-semibold text-slate-600">Clean Ledger: Zero high-risk bills currently flagged for review.</p>
+          </div>`;
+        return;
+      }
+
+      container.innerHTML = flaggedList.map(f => {
+        const reasons = f.risk_factors ? f.risk_factors.split('|') : [];
+        const isIndian = (f.vendor_code && f.vendor_code.length === 15) || (f.risk_factors && f.risk_factors.includes('GSTIN')) || (f.file_filename && f.file_filename.toLowerCase().endsWith('.pdf'));
+        const currSym = isIndian ? '₹' : '$';
+        return `
+          <div class="bg-white border border-amber-200 rounded-2xl p-5 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-5">
+            <div class="space-y-1.5 flex-grow">
+              <div class="flex items-center gap-2">
+                <span class="text-xs font-bold text-slate-900 bg-slate-100 px-2.5 py-0.5 rounded-lg border border-slate-200">${escapeHtml(f.ngo_name)}</span>
+                <span class="text-xs font-semibold text-slate-500">${escapeHtml(f.campaign_title)}</span>
+                <span class="text-xs font-bold text-slate-900 bg-slate-100 px-2 py-0.5 rounded-lg border border-slate-200">${currSym}${Number(f.amount).toLocaleString(undefined, { minimumFractionDigits: 2 })}</span>
+              </div>
+              <div class="text-xs text-slate-700">
+                <strong>Vendor:</strong> ${escapeHtml(f.vendor_name)} <span class="font-mono text-slate-400">(${escapeHtml(f.vendor_code)})</span>
+              </div>
+              <p class="text-xs text-slate-600 italic">"${escapeHtml(f.description)}"</p>
+              
+              <div class="bg-slate-50 p-2.5 rounded-xl border border-amber-200/60 text-xs">
+                <span class="text-[10px] font-bold text-amber-700 uppercase block mb-1">AI Risk Breakdown:</span>
+                <div class="space-y-0.5 text-slate-600">
+                  ${reasons.map(r => `<div class="flex items-center gap-1.5"><i class="fa-solid fa-triangle-exclamation text-amber-500 text-[10px]"></i> ${escapeHtml(r.trim())}</div>`).join('')}
+                </div>
+              </div>
+
+              <div class="flex items-center gap-3 text-[10px] text-slate-400">
+                <span class="font-mono">SHA-256: ${f.file_hash.slice(0, 20)}...</span>
+                <span>•</span>
+                <span class="font-semibold text-slate-600 flex items-center gap-1">
+                  <i class="fa-solid fa-paperclip text-slate-400"></i> ${escapeHtml(f.file_filename || "invoice.pdf")}
+                </span>
+              </div>
+            </div>
+
+            <div class="flex flex-col items-end gap-2.5 min-w-[210px] w-full md:w-auto">
+              <div class="text-right">
+                <span class="text-[10px] uppercase font-bold text-slate-400 block">AI Fraud Risk</span>
+                <span class="text-3xl font-extrabold text-rose-600">${f.risk_score}%</span>
+              </div>
+
+              <!-- VIEW UPLOADED BILL BUTTON -->
+              <button onclick="openAdminBillModal(${f.id})"
+                class="w-full py-2 px-3 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs shadow-sm transition flex items-center justify-center gap-1.5">
+                <i class="fa-solid fa-file-invoice text-emerald-400"></i> View Uploaded Bill
+              </button>
+
+              <div class="flex gap-2 w-full">
+                <button onclick="adminReviewBill(${f.id}, 'APPROVE')"
+                  class="flex-1 py-1.5 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shadow-sm transition flex items-center justify-center gap-1">
+                  <i class="fa-solid fa-check"></i> Approve
+                </button>
+                <button onclick="adminReviewBill(${f.id}, 'REJECT')"
+                  class="flex-1 py-1.5 px-3 rounded-xl bg-white border border-rose-300 text-rose-700 hover:bg-rose-50 font-bold text-xs transition flex items-center justify-center gap-1">
+                  <i class="fa-solid fa-ban"></i> Reject
+                </button>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    let currentReviewBillId = null;
+
+    // Load Rejected Bills (Duplicate Blocked & Admin Rejected)
+    async function loadRejectedExpenses() {
+      try {
+        const res = await fetch('/api/admin/rejected-expenses');
+        if (res.ok) {
+          rejectedList = await res.json();
+          renderRejectedTable();
+        }
+      } catch (err) {
+        console.error("Rejected fetch error:", err);
+      }
+    }
+
+    function renderRejectedTable() {
+      const tbody = document.getElementById('rejectedTableBody');
+      const countBadge = document.getElementById('tabCountRejected');
+      if (countBadge) countBadge.innerText = rejectedList.length;
+
+      if (!tbody) return;
+
+      if (rejectedList.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="7" class="py-8 text-center text-slate-400 font-semibold">No rejected bills found. All clear!</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = rejectedList.map(b => {
+        const formattedDate = new Date(b.created_at).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
+        const reasons = b.risk_factors ? b.risk_factors.split('|') : [];
+        const mainReason = reasons[0] || (b.status === 'REJECTED_DUPLICATE' ? 'Duplicate invoice collision' : 'Denied by Administrator');
+        const isIndian = (b.vendor_code && b.vendor_code.length === 15) || (b.risk_factors && b.risk_factors.includes('GSTIN')) || (b.file_filename && b.file_filename.toLowerCase().endsWith('.pdf'));
+        const currSym = isIndian ? '₹' : '$';
+
+        return `
+          <tr class="hover:bg-rose-50/30 transition">
+            <td class="py-3.5 px-5">
+              <div class="flex items-center gap-2">
+                <span class="px-1.5 py-0.5 rounded text-[10px] font-mono bg-rose-100 text-rose-700 border border-rose-200 font-bold">#${b.id}</span>
+                <span class="font-bold text-slate-900">${escapeHtml(b.ngo_name)}</span>
+              </div>
+              <div class="text-[11px] text-slate-400 mt-0.5">${escapeHtml(b.campaign_title || 'General')}</div>
+            </td>
+            <td class="py-3.5 px-5 max-w-xs">
+              <div class="font-semibold text-slate-800">${escapeHtml(b.vendor_name)} <span class="font-mono text-slate-400 text-[10px]">(${escapeHtml(b.vendor_code)})</span></div>
+              <div class="text-[11px] text-slate-500 italic truncate">${escapeHtml(b.description)}</div>
+            </td>
+            <td class="py-3.5 px-5 font-bold text-slate-900">
+              ${currSym}${Number(b.amount).toLocaleString(undefined, { minimumFractionDigits: 2 })}
+            </td>
+            <td class="py-3.5 px-5">
+              <span class="font-extrabold text-xs text-rose-600">${b.risk_score}%</span>
+            </td>
+            <td class="py-3.5 px-5 max-w-sm">
+              <div class="flex items-center gap-1.5 mb-1">
+                ${renderAuditBadge(b.status)}
+              </div>
+              <div class="text-[11px] text-slate-600 font-medium line-clamp-2" title="${escapeHtml(mainReason)}">
+                ${escapeHtml(mainReason)}
+              </div>
+            </td>
+            <td class="py-3.5 px-5 text-slate-400 text-[11px] whitespace-nowrap">
+              ${formattedDate}
+            </td>
+            <td class="py-3.5 px-5 text-right whitespace-nowrap">
+              <button onclick="openAdminBillModal(${b.id})"
+                class="px-3 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs shadow-sm transition inline-flex items-center gap-1.5">
+                <i class="fa-solid fa-file-invoice text-emerald-400"></i> Inspect
+              </button>
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    async function openAdminBillModal(id) {
+      const bill = (allBillsList || []).find(b => b.id === id) || (flaggedList || []).find(b => b.id === id) || (rejectedList || []).find(b => b.id === id);
+      if (!bill) return;
+
+      currentReviewBillId = bill.id;
+      document.getElementById('modalBillIdBadge').innerText = `#${bill.id}`;
+      document.getElementById('modalBillSubtitle').innerHTML = `<div class="flex items-center gap-2 mt-1"><span>Status:</span> ${renderAuditBadge(bill.status)}</div>`;
+      const isIndian = (bill.vendor_code && bill.vendor_code.length === 15) || (bill.risk_factors && bill.risk_factors.includes('GSTIN')) || (bill.file_filename && bill.file_filename.includes('.pdf'));
+      const currSym = isIndian ? '₹' : '$';
+      document.getElementById('modalClaimedAmount').innerText = `${currSym}${Number(bill.amount).toLocaleString(undefined, { minimumFractionDigits: 2 })}`;
+      document.getElementById('modalRiskScore').innerText = `${bill.risk_score}%`;
+      document.getElementById('modalVendorName').innerText = bill.vendor_name || 'N/A';
+      document.getElementById('modalVendorCode').innerText = bill.vendor_code || 'N/A';
+      document.getElementById('modalFilename').innerText = bill.file_filename || 'invoice.pdf';
+      document.getElementById('modalFileHash').innerText = bill.file_hash;
+      document.getElementById('modalExternalLink').href = bill.file_path;
+      document.getElementById('modalAdminNotes').value = '';
+
+      // Format AI reasons
+      const reasons = bill.risk_factors ? bill.risk_factors.split('|') : [];
+      document.getElementById('modalRiskReasons').innerHTML = reasons.map(r => `
+        <div class="flex items-start gap-1.5 text-xs text-slate-700">
+          <i class="fa-solid fa-circle-exclamation text-amber-500 mt-0.5 text-[10px]"></i>
+          <span>${escapeHtml(r.trim())}</span>
+        </div>
+      `).join('');
+
+      // Render document preview
+      const viewer = document.getElementById('modalDocumentViewer');
+      const filePath = (bill.file_path || '').toLowerCase();
+
+      if (filePath.endsWith('.png') || filePath.endsWith('.jpg') || filePath.endsWith('.jpeg') || filePath.endsWith('.webp')) {
+        viewer.innerHTML = `
+          <div class="text-center w-full py-2">
+            <img src="${bill.file_path}" alt="Uploaded Bill" class="max-h-[260px] max-w-full rounded-lg mx-auto object-contain shadow-sm border border-slate-200">
+            <p class="text-[10px] text-slate-400 mt-1">Image Preview • Click 'Open in New Tab' for full original file</p>
+          </div>
+        `;
+      } else if (filePath.endsWith('.pdf')) {
+        viewer.innerHTML = `
+          <iframe src="${bill.file_path}" class="w-full h-[260px] rounded-lg border border-slate-200"></iframe>
+        `;
+      } else {
+        // Text / raw invoice file
+        try {
+          const fileRes = await fetch(bill.file_path);
+          if (fileRes.ok) {
+            const fileText = await fileRes.text();
+            viewer.innerHTML = `
+              <pre class="w-full h-[240px] bg-slate-900 text-emerald-400 p-3 rounded-lg text-xs font-mono overflow-auto whitespace-pre-wrap select-all leading-relaxed">${escapeHtml(fileText)}</pre>
+            `;
+          } else {
+            viewer.innerHTML = `
+              <div class="text-center py-6 text-slate-500">
+                <i class="fa-solid fa-file-lines text-3xl text-slate-400 mb-2"></i>
+                <p class="text-xs font-semibold">Document: ${escapeHtml(bill.file_filename)}</p>
+                <a href="${bill.file_path}" target="_blank" class="mt-2 inline-flex items-center gap-1 px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-xs font-bold">
+                  <i class="fa-solid fa-arrow-up-right-from-square text-[10px]"></i> Open Document
+                </a>
+              </div>
+            `;
+          }
+        } catch (e) {
+          viewer.innerHTML = `
+            <div class="text-center py-6 text-slate-500">
+              <i class="fa-solid fa-file-invoice text-3xl text-slate-400 mb-2"></i>
+              <p class="text-xs font-semibold">Attached Bill: ${escapeHtml(bill.file_filename)}</p>
+              <a href="${bill.file_path}" target="_blank" class="mt-2 inline-flex items-center gap-1 px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-xs font-bold">
+                <i class="fa-solid fa-download text-[10px]"></i> Download Document
+              </a>
+            </div>
+          `;
+        }
+      }
+
+      document.getElementById('adminBillModal').classList.remove('hidden');
+    }
+
+    function closeAdminBillModal() {
+      document.getElementById('adminBillModal').classList.add('hidden');
+      currentReviewBillId = null;
+    }
+
+    async function submitModalDecision(action) {
+      if (!currentReviewBillId) return;
+      const notes = document.getElementById('modalAdminNotes').value.trim() || `Reviewed and ${action.toLowerCase()}d by administrator`;
+      await adminReviewBill(currentReviewBillId, action, notes);
+      closeAdminBillModal();
+    }
+
+    async function adminReviewBill(id, action, customNotes = null) {
+      try {
+        const notes = customNotes || "Reviewed by administrator";
+        const res = await fetch(`/api/admin/expenses/${id}/review`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ action, admin_notes: notes })
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.detail || "Review failed");
+
+        showToast(data.message);
+        await Promise.all([loadFlaggedExpenses(), loadAllBills(), loadRejectedExpenses(), loadAdminStats()]);
+      } catch (err) {
+        showToast(err.message, true);
+      }
+    }
+
+    // Load Pending NGOs
+    async function loadPendingNgos() {
+      try {
+        const res = await fetch('/api/admin/pending-ngos');
+        if (res.ok) {
+          pendingList = await res.json();
+          renderPendingTable();
+        }
+      } catch (err) {
+        console.error("Pending NGOs fetch error:", err);
+      }
+    }
+
+    function renderPendingTable() {
+      const tbody = document.getElementById('pendingTableBody');
+      document.getElementById('tabCountPending').innerText = pendingList.length;
+
+      if (pendingList.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="5" class="py-6 text-center text-slate-400"><i class="fa-solid fa-check-circle text-emerald-500 mr-1"></i> No pending applications. All organizations verified!</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = pendingList.map(n => `
+        <tr class="hover:bg-slate-50/80 transition">
+          <td class="py-3.5 px-5 font-bold text-slate-900">${escapeHtml(n.name)}</td>
+          <td class="py-3.5 px-5 font-mono text-[11px] text-slate-600">${escapeHtml(n.email)}</td>
+          <td class="py-3.5 px-5 font-mono text-[11px] text-slate-400">${n.wallet_address}</td>
+          <td class="py-3.5 px-5 text-slate-400 text-[11px]">${new Date(n.created_at).toLocaleDateString()}</td>
+          <td class="py-3.5 px-5 text-right space-x-1.5">
+            <button onclick="approveNgo(${n.id}, '${escapeHtml(n.name)}')" class="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-[11px] shadow-sm transition">
+              <i class="fa-solid fa-check text-[10px]"></i> Approve
+            </button>
+            <button onclick="rejectNgo(${n.id}, '${escapeHtml(n.name)}')" class="px-2 py-1 rounded-lg bg-slate-100 hover:bg-rose-100 text-slate-600 hover:text-rose-700 font-bold text-[11px] transition">
+              <i class="fa-solid fa-xmark text-[10px]"></i> Reject
+            </button>
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    async function approveNgo(id, name) {
+      try {
+        const res = await fetch(`/api/admin/ngos/${id}/approve`, { method: 'POST' });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.detail || "Approval failed");
+
+        showToast(`Approved NGO: ${name}`);
+        await Promise.all([loadPendingNgos(), loadNgos()]);
+      } catch (err) {
+        showToast(err.message, true);
+      }
+    }
+
+    async function rejectNgo(id, name) {
+      if (!confirm(`Are you sure you want to reject and dismiss ${name}?`)) return;
+      try {
+        const res = await fetch(`/api/admin/ngos/${id}/reject`, { method: 'POST' });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.detail || "Rejection failed");
+
+        showToast(`Rejected NGO application.`);
+        await Promise.all([loadPendingNgos(), loadNgos()]);
+      } catch (err) {
+        showToast(err.message, true);
+      }
+    }
+
+    function escapeHtml(text) {
+      if (!text) return '';
+      return String(text)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#039;");
+    }
+  </script>
+</body>
+</html>

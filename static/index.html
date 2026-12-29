@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Donation Tracker - Choose Portal</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <link rel="stylesheet" href="/static/theme.css">
+  <script src="/static/theme.js"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
+    body { font-family: 'Plus Jakarta Sans', sans-serif; }
+  </style>
+</head>
+<body class="bg-[#f0f2f5] min-h-screen flex items-center justify-center p-6 selection:bg-emerald-600 selection:text-white relative">
+
+  <!-- Floating Theme Toggle -->
+  <div class="fixed top-5 right-5 z-50">
+    <button type="button" onclick="toggleTheme()" class="theme-toggle-btn shadow-sm" title="Toggle Light / Dark Theme">
+      <i class="fa-solid fa-moon theme-toggle-icon"></i>
+      <span class="theme-toggle-label">Dark</span>
+    </button>
+  </div>
+
+  <div class="w-full max-w-4xl space-y-8">
+    
+    <!-- Header -->
+    <div class="text-center space-y-2">
+      <div class="inline-flex items-center justify-center w-12 h-12 rounded-2xl bg-gradient-to-tr from-emerald-600 to-indigo-600 text-white shadow-md mb-2">
+        <i class="fa-solid fa-shield-halved text-xl"></i>
+      </div>
+      <h1 class="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">Donation Tracker</h1>
+      <p class="text-xs sm:text-sm text-slate-500 max-w-md mx-auto">
+        Decentralized donation tracking on Ethereum Sepolia with Random Forest AI expense fraud detection
+      </p>
+    </div>
+
+    <!-- 3 Role Portals Grid -->
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+      
+      <!-- Card 1: Donor -->
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200/80 p-7 flex flex-col justify-between hover:shadow-md hover:border-emerald-500/50 transition duration-200 group">
+        <div>
+          <div class="w-10 h-10 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-600 flex items-center justify-center text-lg mb-4">
+            <i class="fa-solid fa-hand-holding-heart"></i>
+          </div>
+          <h2 class="text-lg font-bold text-slate-900 mb-1">Donor Portal</h2>
+          <p class="text-xs text-slate-500 leading-relaxed mb-6">
+            Connect MetaMask, donate Sepolia ETH directly to verified NGO wallets, and audit transparent expense receipts.
+          </p>
+        </div>
+        <a href="/donor-login" class="w-full py-2.5 px-4 bg-[#16a34a] hover:bg-[#15803d] text-white font-semibold text-xs rounded-xl shadow-sm transition flex items-center justify-center gap-2">
+          <span>Donor Login</span>
+          <i class="fa-solid fa-arrow-right text-[10px]"></i>
+        </a>
+      </div>
+
+      <!-- Card 2: NGO -->
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200/80 p-7 flex flex-col justify-between hover:shadow-md hover:border-blue-500/50 transition duration-200 group">
+        <div>
+          <div class="w-10 h-10 rounded-xl bg-blue-50 border border-blue-200 text-blue-600 flex items-center justify-center text-lg mb-4">
+            <i class="fa-solid fa-building-ngo"></i>
+          </div>
+          <h2 class="text-lg font-bold text-slate-900 mb-1">NGO Workspace</h2>
+          <p class="text-xs text-slate-500 leading-relaxed mb-6">
+            Launch fundraising campaigns, upload spending bills, and run real-time SHA-256 duplicate and AI fraud screening.
+          </p>
+        </div>
+        <a href="/ngo-login" class="w-full py-2.5 px-4 bg-[#16a34a] hover:bg-[#15803d] text-white font-semibold text-xs rounded-xl shadow-sm transition flex items-center justify-center gap-2">
+          <span>NGO Login</span>
+          <i class="fa-solid fa-arrow-right text-[10px]"></i>
+        </a>
+      </div>
+
+      <!-- Card 3: Admin -->
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200/80 p-7 flex flex-col justify-between hover:shadow-md hover:border-purple-500/50 transition duration-200 group">
+        <div>
+          <div class="w-10 h-10 rounded-xl bg-purple-50 border border-purple-200 text-purple-600 flex items-center justify-center text-lg mb-4">
+            <i class="fa-solid fa-user-shield"></i>
+          </div>
+          <h2 class="text-lg font-bold text-slate-900 mb-1">Admin Panel</h2>
+          <p class="text-xs text-slate-500 leading-relaxed mb-6">
+            Verify pending NGO applications, conduct forensic reviews on AI-flagged high-risk bills, and audit platform security.
+          </p>
+        </div>
+        <a href="/admin-login" class="w-full py-2.5 px-4 bg-[#16a34a] hover:bg-[#15803d] text-white font-semibold text-xs rounded-xl shadow-sm transition flex items-center justify-center gap-2">
+          <span>Admin Login</span>
+          <i class="fa-solid fa-arrow-right text-[10px]"></i>
+        </a>
+      </div>
+
+    </div>
+
+    <!-- Quick Footer Helper -->
+    <div class="text-center text-xs text-slate-400 space-x-3">
+      <span>Demo credentials: <strong>donor@test.com</strong> / <strong>1234</strong></span>
+      <span>•</span>
+      <span><strong>ngo@test.com</strong> / <strong>1234</strong></span>
+      <span>•</span>
+      <span><strong>admin@test.com</strong> / <strong>1234</strong></span>
+    </div>
+
+  </div>
+
+</body>
+</html>

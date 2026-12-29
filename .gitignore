@@ -1,0 +1,38 @@
+# Python cache & virtual environments
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+env/
+
+# Environment & secrets
+.env
+.env.*
+
+# Local database & user-uploaded files (contains personal/test data)
+donations.db
+donations.db-journal
+donations.db-shm
+donations.db-wal
+uploads/*
+!uploads/.gitkeep
+
+# Generated timestamped Indian GST test PDFs (keep base sample_*.pdf files)
+sample_indian_bills/*_gst_*.pdf
+sample_indian_bills/*_live_*.pdf
+
+# Stray test outputs & temporary screenshots
+dom.html
+chrome_frontend_test.png
+screenshot_*.png
+view_*.png
+
+# Personal presentation/report files (remove lines below if you want them on GitHub)
+SEE_Answer_Booklet_Writeup.pptx
+report_code/
+
+# OS & editor files
+.DS_Store
+Thumbs.db
+.vscode/

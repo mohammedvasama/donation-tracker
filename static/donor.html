@@ -1,0 +1,997 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Donor Dashboard - Donation Tracker</title>
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Ethers.js v5 CDN -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/ethers/5.7.2/ethers.umd.min.js"></script>
+  <!-- FontAwesome -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <link rel="stylesheet" href="/static/theme.css">
+  <script src="/static/theme.js"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap');
+    body { font-family: 'Plus Jakarta Sans', sans-serif; }
+    .font-mono { font-family: 'JetBrains Mono', monospace; }
+  </style>
+</head>
+<body class="bg-[#f0f2f5] text-slate-800 min-h-screen flex flex-col selection:bg-emerald-600 selection:text-white">
+
+  <!-- Simple Clean Navbar -->
+  <nav class="bg-white border-b border-slate-200/90 sticky top-0 z-40 shadow-sm">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+      
+      <!-- Brand Logo -->
+      <div class="flex items-center space-x-3">
+        <a href="/" class="flex items-center space-x-3">
+          <div class="w-9 h-9 rounded-xl bg-gradient-to-tr from-emerald-600 to-indigo-600 flex items-center justify-center text-white shadow-md shadow-emerald-600/20">
+            <i class="fa-solid fa-shield-halved text-base"></i>
+          </div>
+          <div>
+            <span class="font-extrabold text-base tracking-tight text-slate-900 block leading-tight">Donation Tracker</span>
+            <span class="text-[10px] text-emerald-700 font-bold uppercase tracking-wider block">Donor Portal</span>
+          </div>
+        </a>
+      </div>
+
+      <!-- Controls: Theme Toggle + Network Badge + MetaMask Connect + User Profile -->
+      <div class="flex items-center space-x-3">
+        <!-- Light / Dark Theme Button -->
+        <button type="button" onclick="toggleTheme()" class="theme-toggle-btn" title="Toggle Light / Dark Theme">
+          <i class="fa-solid fa-moon theme-toggle-icon"></i>
+          <span class="theme-toggle-label hidden sm:inline">Dark</span>
+        </button>
+
+        <!-- Sepolia Network Badge -->
+        <div id="networkBadge" class="hidden sm:flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
+          <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" id="networkDot"></span>
+          <span id="networkText">Sepolia Testnet</span>
+        </div>
+
+        <!-- Connect MetaMask Button -->
+        <button id="connectWalletBtn" onclick="connectMetaMask()"
+          class="flex items-center gap-2 px-3.5 py-1.5 rounded-xl text-xs font-bold bg-[#16a34a] hover:bg-[#15803d] text-white shadow-sm transition">
+          <i class="fa-brands fa-ethereum text-sm"></i>
+          <span id="walletBtnText">Connect MetaMask</span>
+        </button>
+
+        <!-- User profile & Logout -->
+        <div class="flex items-center pl-3 border-l border-slate-200 space-x-2">
+          <div class="text-right hidden md:block">
+            <div id="navUserName" class="text-xs font-bold text-slate-900">Donor</div>
+            <div class="text-[10px] text-emerald-700 font-bold flex items-center justify-end gap-1">
+              <i class="fa-solid fa-circle-check text-[9px]"></i> Verified Donor
+            </div>
+          </div>
+          <button onclick="logout()" title="Logout"
+            class="p-2 rounded-xl text-slate-500 hover:text-rose-600 hover:bg-slate-100 transition text-sm">
+            <i class="fa-solid fa-arrow-right-from-bracket"></i>
+          </button>
+        </div>
+      </div>
+
+    </div>
+  </nav>
+
+  <!-- Notification Toast -->
+  <div id="toast" class="hidden fixed bottom-6 right-6 max-w-md p-4 rounded-xl text-xs font-semibold border shadow-xl z-50 transition-all"></div>
+
+  <!-- Main Content Container -->
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 flex-grow space-y-8 w-full">
+
+    <!-- Header Banner Card -->
+    <div class="bg-white border border-slate-200/90 rounded-2xl p-6 sm:p-7 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-4">
+      <div>
+        <div class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 mb-2">
+          <i class="fa-solid fa-circle-check"></i> On-Chain Charity Ledger
+        </div>
+        <h1 class="text-xl sm:text-2xl font-extrabold text-slate-900 tracking-tight">Verified NGO Causes & AI-Guarded Proofs</h1>
+        <p class="text-xs sm:text-sm text-slate-500 mt-1 max-w-2xl leading-relaxed">
+          Donate Sepolia ETH directly to verified NGO wallets. Every spending receipt is cryptographically audited via SHA-256 and evaluated by an internal Random Forest AI fraud engine.
+        </p>
+      </div>
+      <div class="flex items-center gap-3">
+        <button onclick="refreshData()" class="px-3.5 py-2 rounded-xl text-xs font-bold bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 transition flex items-center gap-2 shadow-sm">
+          <i class="fa-solid fa-rotate text-emerald-600"></i> Refresh Ledger
+        </button>
+      </div>
+    </div>
+
+    <!-- Dedicated MetaMask Connection Card -->
+    <div class="bg-white border border-slate-200/90 rounded-2xl p-5 shadow-sm flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+      <div class="flex items-center gap-3.5">
+        <div class="w-11 h-11 rounded-2xl bg-amber-50 border border-amber-200 flex items-center justify-center text-xl text-amber-600 flex-shrink-0 shadow-sm">
+          <i class="fa-brands fa-ethereum"></i>
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <h3 class="font-bold text-slate-900 text-sm">MetaMask Web3 Wallet</h3>
+            <span id="walletCardStatusBadge" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 text-slate-600 border border-slate-200">Disconnected</span>
+          </div>
+          <p id="walletCardDescription" class="text-xs text-slate-500 mt-0.5">Connect your MetaMask extension manually to donate Sepolia ETH directly to verified NGOs.</p>
+        </div>
+      </div>
+      <div class="flex items-center gap-2 w-full sm:w-auto">
+        <button id="pageConnectWalletBtn" onclick="connectMetaMask()"
+          class="w-full sm:w-auto px-5 py-2.5 rounded-xl text-xs font-bold bg-[#16a34a] hover:bg-[#15803d] text-white shadow-sm transition flex items-center justify-center gap-2">
+          <i class="fa-brands fa-ethereum text-sm"></i>
+          <span id="pageWalletBtnText">Connect MetaMask</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Section 1: Active Verified Relief Campaigns -->
+    <section class="space-y-4">
+      <div class="flex items-center justify-between">
+        <div>
+          <h2 class="text-base font-bold text-slate-900 flex items-center gap-2">
+            <i class="fa-solid fa-hand-holding-heart text-emerald-600"></i> Active Relief Campaigns
+          </h2>
+          <p class="text-xs text-slate-500">Direct wallet-to-wallet transfers on Ethereum Sepolia</p>
+        </div>
+        <span class="text-xs font-bold text-slate-600 bg-white px-3 py-1 rounded-full border border-slate-200 shadow-sm" id="campaignCountBadge">
+          Loading causes...
+        </span>
+      </div>
+
+      <div id="campaignsGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+        <div class="p-8 text-center text-slate-400 col-span-full border border-slate-200 rounded-2xl bg-white">
+          <i class="fa-solid fa-spinner fa-spin text-emerald-600 text-2xl mb-2"></i>
+          <p class="text-xs">Loading campaigns from platform ledger...</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 2: Approved Expense Proofs (Transparency Ledger) -->
+    <section class="space-y-4">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+        <div>
+          <h2 class="text-base font-bold text-slate-900 flex items-center gap-2">
+            <i class="fa-solid fa-file-shield text-emerald-600"></i> Transparent Expense Proofs
+          </h2>
+          <p class="text-xs text-slate-500">Verified spending invoices that passed AI Fraud Detection or Admin Review</p>
+        </div>
+        <div class="flex items-center gap-2 text-xs">
+          <span class="px-2.5 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700 font-bold flex items-center gap-1.5">
+            <i class="fa-solid fa-robot"></i> AI Auto-Approved (&lt; 20% Risk)
+          </span>
+          <span class="px-2.5 py-1 rounded-full bg-blue-50 border border-blue-200 text-blue-700 font-bold flex items-center gap-1.5">
+            <i class="fa-solid fa-check"></i> Admin Verified
+          </span>
+        </div>
+      </div>
+
+      <div class="bg-white border border-slate-200/90 rounded-2xl overflow-hidden shadow-sm">
+        <div class="overflow-x-auto">
+          <table class="w-full text-left text-xs">
+            <thead class="bg-slate-50 border-b border-slate-200 text-slate-500 font-semibold uppercase tracking-wider text-[11px]">
+              <tr>
+                <th class="py-3.5 px-5">NGO / Mission</th>
+                <th class="py-3.5 px-5">Amount (USD)</th>
+                <th class="py-3.5 px-5">Vendor & Details</th>
+                <th class="py-3.5 px-5">AI Risk Score</th>
+                <th class="py-3.5 px-5">SHA-256 Hash</th>
+                <th class="py-3.5 px-5 text-right">Invoice Proof</th>
+              </tr>
+            </thead>
+            <tbody id="approvedExpensesTable" class="divide-y divide-slate-100 text-slate-600">
+              <tr>
+                <td colspan="6" class="py-8 text-center text-slate-400">
+                  <i class="fa-solid fa-receipt text-slate-300 text-2xl mb-1"></i>
+                  <p>Fetching approved expense proofs...</p>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 3: Recent Sepolia On-Chain Donations -->
+    <section class="space-y-4">
+      <div>
+        <h2 class="text-base font-bold text-slate-900 flex items-center gap-2">
+          <i class="fa-brands fa-ethereum text-emerald-600"></i> On-Chain Sepolia Donations
+        </h2>
+        <p class="text-xs text-slate-500">Public immutable transaction records verified on the Ethereum Sepolia Testnet</p>
+      </div>
+
+      <div class="bg-white border border-slate-200/90 rounded-2xl overflow-hidden shadow-sm">
+        <div class="overflow-x-auto">
+          <table class="w-full text-left text-xs">
+            <thead class="bg-slate-50 border-b border-slate-200 text-slate-500 font-semibold uppercase tracking-wider text-[11px]">
+              <tr>
+                <th class="py-3.5 px-5">Campaign</th>
+                <th class="py-3.5 px-5">Donor Address</th>
+                <th class="py-3.5 px-5">Amount (ETH)</th>
+                <th class="py-3.5 px-5">Sepolia Tx Hash</th>
+                <th class="py-3.5 px-5 text-right">Time</th>
+              </tr>
+            </thead>
+            <tbody id="donationsTable" class="divide-y divide-slate-100 text-slate-600">
+              <tr>
+                <td colspan="5" class="py-6 text-center text-slate-400">Loading donation transactions...</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- DONATION MODAL -->
+  <div id="donationModal" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+    <div class="bg-white border border-slate-200 rounded-2xl max-w-lg w-full p-6 shadow-2xl relative text-xs">
+      <button onclick="closeDonationModal()" class="absolute top-4 right-4 text-slate-400 hover:text-slate-700 text-lg">
+        <i class="fa-solid fa-xmark"></i>
+      </button>
+
+      <div class="flex items-center gap-3 mb-4">
+        <div class="w-10 h-10 rounded-xl bg-emerald-50 border border-emerald-200 flex items-center justify-center text-emerald-600 text-lg">
+          <i class="fa-solid fa-paper-plane"></i>
+        </div>
+        <div>
+          <h3 class="text-base font-bold text-slate-900" id="modalCampaignTitle">Donate to Campaign</h3>
+          <p class="text-[11px] text-slate-500" id="modalNgoName">Verified NGO</p>
+        </div>
+      </div>
+
+      <!-- Recipient Address Box -->
+      <div class="bg-slate-50 p-3 rounded-xl border border-slate-200 mb-4">
+        <span class="text-[10px] text-slate-400 uppercase tracking-wider font-bold block">NGO Receiving Address (Sepolia)</span>
+        <div class="flex items-center justify-between mt-1">
+          <span id="modalWalletAddress" class="text-xs font-mono text-emerald-800 font-bold break-all select-all">0x...</span>
+          <button onclick="copyRecipientAddress()" class="text-slate-400 hover:text-slate-800 text-xs ml-2 p-1" title="Copy Address">
+            <i class="fa-regular fa-copy"></i>
+          </button>
+        </div>
+      </div>
+
+      <!-- Donation Amount Form -->
+      <div class="space-y-4">
+        <div>
+          <div class="flex items-center justify-between mb-1">
+            <label class="block font-bold text-slate-700">Donation Amount (ETH)</label>
+            <div class="text-[11px] font-mono text-slate-500 flex items-center gap-1">
+              <span>Your Sepolia Balance:</span>
+              <span id="modalDonorBalance" class="font-bold text-emerald-700">-- ETH</span>
+            </div>
+          </div>
+          <div class="relative">
+            <input type="number" id="donationAmount" step="0.001" min="0.0001" value="0.005" oninput="updateModalDonorBalance()"
+              class="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-base font-extrabold text-slate-900 focus:outline-none focus:border-emerald-600 focus:bg-white">
+            <span class="absolute inset-y-0 right-0 pr-4 flex items-center font-bold text-slate-400 pointer-events-none">ETH</span>
+          </div>
+
+          <!-- Quick Presets -->
+          <div class="flex gap-2 mt-2">
+            <button onclick="setAmount('0.001')" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-[11px] font-bold text-slate-700">0.001 ETH</button>
+            <button onclick="setAmount('0.005')" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-[11px] font-bold text-slate-700">0.005 ETH</button>
+            <button onclick="setAmount('0.01')" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-[11px] font-bold text-slate-700">0.01 ETH</button>
+            <button onclick="setAmount('0.05')" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-[11px] font-bold text-slate-700">0.05 ETH</button>
+          </div>
+        </div>
+
+        <!-- Wrong Network Warning Box -->
+        <div id="modalWrongNetworkBox" class="hidden p-3 rounded-xl bg-purple-50 border border-purple-200 text-purple-900 text-xs space-y-2">
+          <div class="flex items-center justify-between">
+            <div class="flex items-center gap-1.5 font-bold text-purple-800">
+              <i class="fa-solid fa-network-wired text-purple-600"></i>
+              <span>Wrong Network Selected in MetaMask</span>
+            </div>
+            <button type="button" onclick="ensureSepoliaNetwork().then(() => updateModalDonorBalance())" class="px-2.5 py-1 bg-purple-600 hover:bg-purple-700 text-white rounded-lg font-bold text-[10px] transition">
+              Switch to Sepolia
+            </button>
+          </div>
+          <p class="text-[11px] text-purple-700 leading-relaxed">
+            MetaMask is currently set to a different network. Please click above to switch to <strong>Ethereum Sepolia Testnet</strong> so your Sepolia ETH balance and transaction process correctly.
+          </p>
+        </div>
+
+        <!-- Insufficient Funds Warning & Faucet Links -->
+        <div id="modalInsufficientFundsBox" class="hidden p-3 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 text-xs space-y-2">
+          <div class="flex items-center gap-1.5 font-bold text-amber-800">
+            <i class="fa-solid fa-triangle-exclamation text-amber-600"></i>
+            <span>Insufficient Sepolia ETH in Wallet</span>
+          </div>
+          <p class="text-[11px] text-amber-800 leading-relaxed">
+            Your connected wallet has <strong id="insufficientBalanceNotice">0.00 ETH</strong>. Testnet transactions require a small amount of Sepolia ETH for the donation and gas fee.
+          </p>
+          <div class="pt-1 flex flex-wrap gap-2">
+            <a href="https://cloud.google.com/application/web3/faucet/ethereum/sepolia" target="_blank"
+              class="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-[10px] inline-flex items-center gap-1 shadow-sm">
+              <span>Google Web3 Faucet</span>
+              <i class="fa-solid fa-arrow-up-right-from-square text-[8px]"></i>
+            </a>
+            <a href="https://sepoliafaucet.com" target="_blank"
+              class="px-2.5 py-1 rounded-lg bg-white hover:bg-amber-100 text-amber-900 border border-amber-300 font-bold text-[10px] inline-flex items-center gap-1 shadow-sm">
+              <span>Alchemy Faucet</span>
+              <i class="fa-solid fa-arrow-up-right-from-square text-[8px]"></i>
+            </a>
+          </div>
+        </div>
+
+        <!-- Gas/Network Notice -->
+        <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 text-[11px] text-slate-600 flex items-start gap-2">
+          <i class="fa-solid fa-circle-info text-emerald-600 mt-0.5"></i>
+          <div>
+            Transactions execute directly on the <strong>Ethereum Sepolia Testnet</strong> via MetaMask.
+          </div>
+        </div>
+
+        <!-- Action Button -->
+        <button id="sendDonationBtn" onclick="executeSepoliaDonation()"
+          class="w-full py-2.5 bg-[#16a34a] hover:bg-[#15803d] text-white font-bold text-xs rounded-xl shadow-sm transition flex items-center justify-center gap-2">
+          <i class="fa-brands fa-ethereum text-sm"></i>
+          <span>Confirm & Send ETH via MetaMask</span>
+        </button>
+
+        <!-- Tx status inside modal -->
+        <div id="modalTxStatus" class="hidden text-center py-2 text-xs font-bold text-emerald-700">
+          <i class="fa-solid fa-circle-notch fa-spin mr-1.5"></i>
+          <span id="modalTxStatusText">Waiting for MetaMask signature...</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- INVOICE PROOF PREVIEW MODAL -->
+  <div id="proofModal" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+    <div class="bg-white border border-slate-200 rounded-2xl max-w-lg w-full p-6 shadow-2xl relative text-xs">
+      <div class="flex items-center justify-between pb-3 border-b border-slate-100">
+        <div>
+          <h3 class="font-bold text-slate-900 text-sm" id="proofModalTitle">Invoice Proof Certificate</h3>
+          <p class="text-[11px] text-slate-400" id="proofModalSubtitle"></p>
+        </div>
+        <button onclick="closeProofModal()" class="text-slate-400 hover:text-slate-700 text-lg">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+
+      <div class="py-4 space-y-3">
+        <div class="grid grid-cols-2 gap-2">
+          <div class="bg-slate-50 p-2.5 rounded-xl border border-slate-200">
+            <span class="text-[10px] uppercase font-bold text-slate-400 block">Vendor Tax ID</span>
+            <span id="proofVendorCode" class="font-mono font-bold text-slate-800"></span>
+          </div>
+          <div class="bg-slate-50 p-2.5 rounded-xl border border-slate-200">
+            <span class="text-[10px] uppercase font-bold text-slate-400 block">AI Fraud Risk Score</span>
+            <span id="proofRiskScore" class="font-extrabold text-sm"></span>
+          </div>
+        </div>
+
+        <div class="bg-slate-50 p-3 rounded-xl border border-slate-200">
+          <span class="text-[10px] uppercase font-bold text-slate-400 block mb-0.5">SHA-256 Digest</span>
+          <span id="proofFileHash" class="font-mono text-[11px] text-emerald-800 break-all select-all font-semibold"></span>
+        </div>
+
+        <div class="bg-slate-50 p-3 rounded-xl border border-slate-200">
+          <span class="text-[10px] uppercase font-bold text-slate-400 block mb-1">AI Risk Factors</span>
+          <div id="proofRiskReasons" class="text-slate-700 space-y-1"></div>
+        </div>
+
+        <div class="pt-2 text-right">
+          <a id="proofDownloadLink" href="#" target="_blank"
+            class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#16a34a] hover:bg-[#15803d] text-white font-bold transition shadow-sm">
+            <i class="fa-solid fa-arrow-up-right-from-square text-[10px]"></i> Open Original Document
+          </a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let currentUser = null;
+    let currentAccount = null;
+    let selectedCampaign = null;
+    const SEPOLIA_CHAIN_ID = "0xaa36a7";
+
+    window.addEventListener('DOMContentLoaded', async () => {
+      const stored = localStorage.getItem('currentUser');
+      if (stored) {
+        currentUser = JSON.parse(stored);
+        document.getElementById('navUserName').innerText = currentUser.name || "Donor";
+      }
+
+      if (typeof window.ethereum !== 'undefined') {
+        window.ethereum.on('accountsChanged', handleAccountsChanged);
+        window.ethereum.on('chainChanged', () => {
+          updateModalDonorBalance();
+          showToast("MetaMask network updated.");
+        });
+        try {
+          const accounts = await window.ethereum.request({ method: 'eth_accounts' });
+          if (accounts.length > 0) handleAccountsChanged(accounts);
+        } catch (e) {
+          console.warn("Accounts check:", e);
+        }
+      }
+
+      await refreshData();
+    });
+
+    async function ensureSepoliaNetwork() {
+      if (typeof window.ethereum === 'undefined') return false;
+      try {
+        const currentChainId = await window.ethereum.request({ method: 'eth_chainId' });
+        if (currentChainId && currentChainId.toLowerCase() === SEPOLIA_CHAIN_ID.toLowerCase()) {
+          return true;
+        }
+
+        try {
+          await window.ethereum.request({
+            method: 'wallet_switchEthereumChain',
+            params: [{ chainId: SEPOLIA_CHAIN_ID }]
+          });
+          return true;
+        } catch (switchError) {
+          if (switchError.code === 4902) {
+            await window.ethereum.request({
+              method: 'wallet_addEthereumChain',
+              params: [{
+                chainId: SEPOLIA_CHAIN_ID,
+                chainName: 'Sepolia Testnet',
+                nativeCurrency: { name: 'Sepolia ETH', symbol: 'ETH', decimals: 18 },
+                rpcUrls: ['https://ethereum-sepolia-rpc.publicnode.com', 'https://rpc.sepolia.org'],
+                blockExplorerUrls: ['https://sepolia.etherscan.io']
+              }]
+            });
+            return true;
+          }
+          throw switchError;
+        }
+      } catch (err) {
+        console.warn("Network switch notice:", err);
+        return false;
+      }
+    }
+
+    function logout() {
+      localStorage.removeItem('currentUser');
+      window.location.href = '/donor-login';
+    }
+
+    function showToast(msg, isError = false) {
+      const toast = document.getElementById('toast');
+      toast.classList.remove('hidden');
+      if (isError) {
+        toast.className = "fixed bottom-6 right-6 max-w-md p-4 rounded-xl text-xs font-semibold border bg-rose-50 border-rose-200 text-rose-800 shadow-xl flex items-center gap-2 z-50";
+        toast.innerHTML = `<i class="fa-solid fa-circle-exclamation text-rose-500 text-sm"></i> <span>${msg}</span>`;
+      } else {
+        toast.className = "fixed bottom-6 right-6 max-w-md p-4 rounded-xl text-xs font-semibold border bg-emerald-50 border-emerald-200 text-emerald-800 shadow-xl flex items-center gap-2 z-50";
+        toast.innerHTML = `<i class="fa-solid fa-circle-check text-emerald-600 text-sm"></i> <span>${msg}</span>`;
+      }
+      setTimeout(() => toast.classList.add('hidden'), 4500);
+    }
+
+    async function connectMetaMask() {
+      if (typeof window.ethereum === 'undefined') {
+        showToast("MetaMask extension not found. Please install MetaMask.", true);
+        window.open('https://metamask.io/download/', '_blank');
+        return;
+      }
+      try {
+        let accounts = [];
+        // Requesting wallet_requestPermissions opens the MetaMask extension popup EVERY TIME so donor can choose or switch account manually
+        try {
+          await window.ethereum.request({
+            method: 'wallet_requestPermissions',
+            params: [{ eth_accounts: {} }]
+          });
+          accounts = await window.ethereum.request({ method: 'eth_accounts' });
+        } catch (permErr) {
+          if (permErr && permErr.code === 4001) {
+            showToast("MetaMask prompt closed or cancelled.", true);
+            return;
+          }
+          // Fallback to standard requestAccounts
+          accounts = await window.ethereum.request({ method: 'eth_requestAccounts' });
+        }
+        handleAccountsChanged(accounts);
+        if (accounts && accounts.length > 0) {
+          await ensureSepoliaNetwork();
+        }
+      } catch (err) {
+        if (err && err.code === -32002) {
+          showToast("MetaMask extension popup is already pending! Please click the MetaMask icon in your browser toolbar.", true);
+        } else {
+          showToast("MetaMask: " + (err.message || err), true);
+        }
+      }
+    }
+
+    function handleAccountsChanged(accounts) {
+      const navBtn = document.getElementById('walletBtnText');
+      const pageBtn = document.getElementById('pageWalletBtnText');
+      const statusBadge = document.getElementById('walletCardStatusBadge');
+      const desc = document.getElementById('walletCardDescription');
+
+      if (!accounts || accounts.length === 0) {
+        currentAccount = null;
+        if (navBtn) navBtn.innerText = "Connect MetaMask";
+        if (pageBtn) pageBtn.innerText = "Connect MetaMask";
+        if (statusBadge) {
+          statusBadge.innerText = "Disconnected";
+          statusBadge.className = "px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 text-slate-600 border border-slate-200";
+        }
+        if (desc) desc.innerText = "Connect your MetaMask extension manually to donate Sepolia ETH directly to verified NGOs.";
+      } else {
+        currentAccount = accounts[0];
+        const shortAddr = currentAccount.slice(0, 6) + "..." + currentAccount.slice(-4);
+        if (navBtn) navBtn.innerText = shortAddr;
+        if (pageBtn) pageBtn.innerText = "Connected: " + shortAddr;
+        if (statusBadge) {
+          statusBadge.innerText = "Connected";
+          statusBadge.className = "px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200";
+        }
+        if (desc) desc.innerText = `Active wallet address: ${currentAccount} (Click to switch or reconnect in MetaMask).`;
+        showToast("Connected: " + shortAddr);
+      }
+    }
+
+    async function refreshData() {
+      await Promise.all([
+        loadCampaigns(),
+        loadApprovedExpenses(),
+        loadDonations()
+      ]);
+    }
+
+    async function loadCampaigns() {
+      try {
+        const res = await fetch('/api/campaigns');
+        const campaigns = await res.json();
+        const container = document.getElementById('campaignsGrid');
+        document.getElementById('campaignCountBadge').innerText = `${campaigns.length} Active Causes`;
+
+        if (campaigns.length === 0) {
+          container.innerHTML = `
+            <div class="col-span-full py-12 text-center text-slate-400 border border-slate-200 rounded-2xl bg-white">
+              <i class="fa-solid fa-seedling text-3xl mb-2 text-emerald-600"></i>
+              <p class="font-bold text-xs text-slate-600">No campaigns active yet.</p>
+            </div>`;
+          return;
+        }
+
+        container.innerHTML = campaigns.map(c => {
+          const progress = Math.min(100, Math.round((c.raised_eth / c.target_eth) * 100));
+          return `
+            <div class="bg-white border border-slate-200/90 hover:border-emerald-500/50 rounded-2xl p-6 shadow-sm hover:shadow transition flex flex-col justify-between group">
+              <div>
+                <div class="flex items-center justify-between gap-2 mb-3">
+                  <span class="text-[11px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 rounded-full flex items-center gap-1">
+                    <i class="fa-solid fa-circle-check text-[9px]"></i> ${escapeHtml(c.ngo_name)}
+                  </span>
+                  <a href="https://sepolia.etherscan.io/address/${c.wallet_address}" target="_blank"
+                    class="text-[11px] font-mono text-slate-400 hover:text-emerald-700 transition flex items-center gap-1" title="View on Sepolia Etherscan">
+                    ${c.wallet_address.slice(0, 6)}...${c.wallet_address.slice(-4)}
+                    <i class="fa-solid fa-arrow-up-right-from-square text-[9px]"></i>
+                  </a>
+                </div>
+
+                <h3 class="text-base font-bold text-slate-900 group-hover:text-emerald-700 transition mb-2">${escapeHtml(c.title)}</h3>
+                <p class="text-xs text-slate-500 leading-relaxed mb-4 line-clamp-3">${escapeHtml(c.description)}</p>
+              </div>
+
+              <div>
+                <div class="mb-4">
+                  <div class="flex items-center justify-between text-xs mb-1.5 font-bold">
+                    <span class="text-slate-900">${c.raised_eth} <span class="text-slate-400 font-normal">/ ${c.target_eth} ETH</span></span>
+                    <span class="text-emerald-700 font-extrabold">${progress}%</span>
+                  </div>
+                  <div class="w-full bg-slate-100 h-2 rounded-full overflow-hidden border border-slate-200">
+                    <div class="bg-[#16a34a] h-full rounded-full transition-all duration-500" style="width: ${progress}%"></div>
+                  </div>
+                </div>
+
+                <button onclick="openDonationModal(${JSON.stringify(c).replace(/"/g, '&quot;')})"
+                  class="w-full py-2.5 px-4 rounded-xl bg-[#16a34a] hover:bg-[#15803d] text-white font-bold text-xs shadow-sm transition flex items-center justify-center gap-2">
+                  <i class="fa-brands fa-ethereum"></i> Donate Sepolia ETH
+                </button>
+              </div>
+            </div>
+          `;
+        }).join('');
+
+      } catch (err) {
+        console.error("Error loading campaigns:", err);
+      }
+    }
+
+    async function loadApprovedExpenses() {
+      try {
+        const res = await fetch('/api/expenses/approved');
+        const expenses = await res.json();
+        const tbody = document.getElementById('approvedExpensesTable');
+
+        if (expenses.length === 0) {
+          tbody.innerHTML = `
+            <tr>
+              <td colspan="6" class="py-8 text-center text-slate-400">
+                <i class="fa-solid fa-shield text-slate-300 text-2xl mb-1"></i>
+                <p>No expense proofs approved yet. Once an NGO submits an invoice with &lt;20% risk, it will appear here automatically.</p>
+              </td>
+            </tr>`;
+          return;
+        }
+
+        tbody.innerHTML = expenses.map(e => {
+          const isAuto = e.status === 'AUTO_APPROVED';
+          const badgeClass = isAuto ? 'bg-emerald-50 border-emerald-200 text-emerald-700' : 'bg-blue-50 border-blue-200 text-blue-700';
+          const badgeText = isAuto ? `AI Auto: ${e.risk_score}%` : `Admin Approved (${e.risk_score}%)`;
+          const isIndian = (e.vendor_code && e.vendor_code.length === 15) || (e.risk_factors && e.risk_factors.includes('GSTIN')) || (e.file_path && e.file_path.toLowerCase().endsWith('.pdf'));
+          const currSym = isIndian ? '₹' : '$';
+
+          return `
+            <tr class="hover:bg-slate-50/80 transition">
+              <td class="py-3.5 px-5 font-medium text-slate-800">
+                <div class="font-bold text-slate-900">${escapeHtml(e.ngo_name)}</div>
+                <div class="text-[11px] text-slate-500">${escapeHtml(e.campaign_title)}</div>
+              </td>
+              <td class="py-3.5 px-5 font-bold text-slate-900">
+                ${currSym}${Number(e.amount).toLocaleString(undefined, { minimumFractionDigits: 2 })}
+              </td>
+              <td class="py-3.5 px-5">
+                <div class="font-semibold text-slate-800">${escapeHtml(e.vendor_name)}</div>
+                <div class="text-[10px] text-slate-400 truncate max-w-xs">${escapeHtml(e.description)}</div>
+              </td>
+              <td class="py-3.5 px-5">
+                <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold border ${badgeClass}">
+                  <i class="fa-solid ${isAuto ? 'fa-robot' : 'fa-check'} text-[9px]"></i> ${badgeText}
+                </span>
+              </td>
+              <td class="py-3.5 px-5 font-mono text-[11px] text-slate-500">
+                <span title="${e.file_hash}">${e.file_hash.slice(0, 8)}...${e.file_hash.slice(-6)}</span>
+              </td>
+              <td class="py-3.5 px-5 text-right">
+                <button onclick="openProofModal(${JSON.stringify(e).replace(/"/g, '&quot;')})"
+                  class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold border border-slate-200 transition">
+                  <i class="fa-solid fa-eye text-emerald-700 mr-1"></i> Audit
+                </button>
+              </td>
+            </tr>
+          `;
+        }).join('');
+
+      } catch (err) {
+        console.error("Error loading approved expenses:", err);
+      }
+    }
+
+    async function loadDonations() {
+      try {
+        const res = await fetch('/api/donations');
+        const donations = await res.json();
+        const tbody = document.getElementById('donationsTable');
+
+        if (donations.length === 0) {
+          tbody.innerHTML = `<tr><td colspan="5" class="py-6 text-center text-slate-400">No donations recorded on Sepolia ledger yet.</td></tr>`;
+          return;
+        }
+
+        tbody.innerHTML = donations.map(d => `
+          <tr class="hover:bg-slate-50/80 transition">
+            <td class="py-3.5 px-5 font-bold text-slate-800">${escapeHtml(d.campaign_title)}</td>
+            <td class="py-3.5 px-5 font-mono text-slate-500">${d.donor_address.slice(0, 6)}...${d.donor_address.slice(-4)}</td>
+            <td class="py-3.5 px-5 font-extrabold text-emerald-700">${d.amount_eth} ETH</td>
+            <td class="py-3.5 px-5 font-mono text-[11px]">
+              <a href="https://sepolia.etherscan.io/tx/${d.tx_hash}" target="_blank"
+                class="text-emerald-700 hover:text-emerald-800 font-bold flex items-center gap-1" title="View on Sepolia Etherscan">
+                ${d.tx_hash.slice(0, 10)}...${d.tx_hash.slice(-6)}
+                <i class="fa-solid fa-arrow-up-right-from-square text-[9px]"></i>
+              </a>
+            </td>
+            <td class="py-3.5 px-5 text-slate-400 text-right text-[11px]">${new Date(d.created_at).toLocaleTimeString()}</td>
+          </tr>
+        `).join('');
+
+      } catch (err) {
+        console.error("Error loading donations:", err);
+      }
+    }
+
+    function openDonationModal(campaign) {
+      selectedCampaign = campaign;
+      document.getElementById('modalCampaignTitle').innerText = campaign.title;
+      document.getElementById('modalNgoName').innerText = campaign.ngo_name;
+      
+      let displayAddr = campaign.wallet_address || "";
+      try {
+        if (displayAddr.startsWith("0x") && displayAddr.length === 42 && typeof ethers !== 'undefined') {
+          displayAddr = ethers.utils.getAddress(displayAddr.toLowerCase());
+        }
+      } catch (e) {
+        console.warn("Address format warning:", e);
+      }
+      document.getElementById('modalWalletAddress').innerText = displayAddr;
+      document.getElementById('modalTxStatus').classList.add('hidden');
+      document.getElementById('modalInsufficientFundsBox').classList.add('hidden');
+      const networkBox = document.getElementById('modalWrongNetworkBox');
+      if (networkBox) networkBox.classList.add('hidden');
+      document.getElementById('donationModal').classList.remove('hidden');
+
+      // Auto-prompt network switch if not on Sepolia, then update balance
+      ensureSepoliaNetwork().then(() => updateModalDonorBalance()).catch(() => updateModalDonorBalance());
+    }
+
+    async function updateModalDonorBalance() {
+      const balSpan = document.getElementById('modalDonorBalance');
+      const alertBox = document.getElementById('modalInsufficientFundsBox');
+      const notice = document.getElementById('insufficientBalanceNotice');
+      const networkBox = document.getElementById('modalWrongNetworkBox');
+
+      if (!currentAccount) {
+        balSpan.innerText = "Connect Wallet";
+        alertBox.classList.add('hidden');
+        if (networkBox) networkBox.classList.add('hidden');
+        return 0;
+      }
+
+      // 1. Verify whether active MetaMask network is Sepolia (0xaa36a7)
+      let isSepolia = true;
+      if (typeof window.ethereum !== 'undefined') {
+        try {
+          const currentChain = await window.ethereum.request({ method: 'eth_chainId' });
+          if (currentChain && currentChain.toLowerCase() !== SEPOLIA_CHAIN_ID.toLowerCase()) {
+            isSepolia = false;
+            if (networkBox) networkBox.classList.remove('hidden');
+          } else {
+            if (networkBox) networkBox.classList.add('hidden');
+          }
+        } catch (e) {
+          console.warn("Chain query error:", e);
+        }
+      }
+
+      let eth = 0;
+      // 2. Query balance from MetaMask provider if available
+      if (typeof window.ethereum !== 'undefined') {
+        try {
+          const hex = await window.ethereum.request({
+            method: 'eth_getBalance',
+            params: [currentAccount, 'latest']
+          });
+          const wei = BigInt(hex);
+          eth = Number(wei) / 1e18;
+        } catch (e) {
+          console.warn("MetaMask eth_getBalance error:", e);
+        }
+      }
+
+      // 3. Fallback to direct Sepolia JSON-RPC if MetaMask returned 0 or is on wrong network
+      if (eth <= 0 || !isSepolia || typeof window.ethereum === 'undefined') {
+        try {
+          const rpcRes = await fetch('https://ethereum-sepolia-rpc.publicnode.com', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              jsonrpc: '2.0',
+              id: 1,
+              method: 'eth_getBalance',
+              params: [currentAccount, 'latest']
+            })
+          });
+          const rpcData = await rpcRes.json();
+          if (rpcData && rpcData.result) {
+            const sepWei = BigInt(rpcData.result);
+            const sepEth = Number(sepWei) / 1e18;
+            if (sepEth > 0) {
+              eth = sepEth;
+            }
+          }
+        } catch (rpcErr) {
+          console.warn("Direct Sepolia RPC query error:", rpcErr);
+        }
+      }
+
+      balSpan.innerText = eth.toFixed(4) + " ETH";
+      notice.innerText = eth.toFixed(4) + " ETH";
+
+      const inputAmount = parseFloat(document.getElementById('donationAmount').value) || 0;
+      if (eth > 0 && eth >= inputAmount) {
+        alertBox.classList.add('hidden');
+      } else {
+        alertBox.classList.remove('hidden');
+      }
+
+      return eth;
+    }
+
+    function closeDonationModal() {
+      document.getElementById('donationModal').classList.add('hidden');
+      document.getElementById('modalTxStatus').classList.add('hidden');
+      document.getElementById('modalInsufficientFundsBox').classList.add('hidden');
+      const networkBox = document.getElementById('modalWrongNetworkBox');
+      if (networkBox) networkBox.classList.add('hidden');
+      selectedCampaign = null;
+    }
+
+    function setAmount(val) {
+      document.getElementById('donationAmount').value = val;
+      updateModalDonorBalance();
+    }
+
+    function copyRecipientAddress() {
+      const addr = document.getElementById('modalWalletAddress').innerText;
+      navigator.clipboard.writeText(addr);
+      showToast("NGO receiving address copied!");
+    }
+
+    async function executeSepoliaDonation() {
+      if (typeof window.ethereum === 'undefined') {
+        showToast("MetaMask is required to sign testnet transactions.", true);
+        return;
+      }
+
+      if (!currentAccount) {
+        await connectMetaMask();
+        if (!currentAccount) return;
+      }
+
+      const amountStr = document.getElementById('donationAmount').value;
+      const amountFloat = parseFloat(amountStr);
+      if (isNaN(amountFloat) || amountFloat <= 0) {
+        showToast("Please enter a valid ETH donation amount.", true);
+        return;
+      }
+
+      const sendBtn = document.getElementById('sendDonationBtn');
+      const statusDiv = document.getElementById('modalTxStatus');
+      const statusText = document.getElementById('modalTxStatusText');
+
+      sendBtn.disabled = true;
+      statusDiv.classList.remove('hidden');
+      statusText.innerText = "Ensuring Sepolia Testnet in MetaMask...";
+
+      try {
+        // 1. Ensure active network is Sepolia Testnet (0xaa36a7)
+        await ensureSepoliaNetwork();
+
+        // 2. Pre-check wallet balance (MetaMask + Direct Sepolia RPC fallback)
+        let currentEth = 0;
+        try {
+          const hex = await window.ethereum.request({
+            method: 'eth_getBalance',
+            params: [currentAccount, 'latest']
+          });
+          currentEth = Number(BigInt(hex)) / 1e18;
+        } catch (e) {
+          console.warn("MetaMask balance check error:", e);
+        }
+
+        if (currentEth <= 0) {
+          try {
+            const rpcRes = await fetch('https://ethereum-sepolia-rpc.publicnode.com', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                jsonrpc: '2.0',
+                id: 1,
+                method: 'eth_getBalance',
+                params: [currentAccount, 'latest']
+              })
+            });
+            const rpcData = await rpcRes.json();
+            if (rpcData && rpcData.result) {
+              currentEth = Number(BigInt(rpcData.result)) / 1e18;
+            }
+          } catch (rpcErr) {
+            console.warn("Direct RPC check error:", rpcErr);
+          }
+        }
+
+        if (currentEth > 0 && currentEth < amountFloat) {
+          document.getElementById('modalInsufficientFundsBox').classList.remove('hidden');
+          document.getElementById('insufficientBalanceNotice').innerText = currentEth.toFixed(4) + " ETH";
+          throw new Error(`Insufficient funds: Your connected wallet has ${currentEth.toFixed(4)} Sepolia ETH, but you entered ${amountStr} ETH. Please enter a smaller amount.`);
+        }
+
+        statusText.innerText = "Prompting MetaMask transaction...";
+        const provider = new ethers.providers.Web3Provider(window.ethereum);
+        const signer = provider.getSigner();
+
+        let recipient = (selectedCampaign.wallet_address || "").trim();
+        if (!recipient.startsWith("0x") || recipient.length !== 42) {
+          throw new Error(`The receiving wallet configured for "${selectedCampaign.title}" is invalid (${recipient}). Please notify the NGO organization.`);
+        }
+
+        // Convert address to lowercase first so ethers.utils.getAddress parses it cleanly
+        // and generates the exact valid EIP-55 checksum, eliminating "bad address checksum" error.
+        try {
+          recipient = ethers.utils.getAddress(recipient.toLowerCase());
+        } catch (addrErr) {
+          throw new Error(`Invalid Ethereum address format: ${recipient}`);
+        }
+
+        const valueWei = ethers.utils.parseEther(amountStr);
+
+        statusText.innerText = `Sending ${amountStr} ETH to ${recipient.slice(0, 8)}...`;
+        const tx = await signer.sendTransaction({ to: recipient, value: valueWei });
+
+        statusText.innerText = "Awaiting block confirmation...";
+        await tx.wait(1);
+
+        const recordRes = await fetch('/api/donations', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            donor_id: currentUser ? currentUser.id : null,
+            campaign_id: selectedCampaign.id,
+            donor_address: currentAccount,
+            recipient_address: recipient,
+            amount_eth: amountFloat,
+            tx_hash: tx.hash,
+            network: "Sepolia"
+          })
+        });
+
+        showToast(`Donation of ${amountFloat} ETH successfully recorded!`);
+        closeDonationModal();
+        await refreshData();
+
+      } catch (err) {
+        console.error("Donation error:", err);
+        const errMsg = (err.message || "").toLowerCase();
+        const errDataStr = err.data ? JSON.stringify(err.data).toLowerCase() : "";
+
+        if (errMsg.includes("insufficient funds") || errDataStr.includes("insufficient funds") || errMsg.includes("have 0")) {
+          document.getElementById('modalInsufficientFundsBox').classList.remove('hidden');
+          statusText.innerText = "Insufficient funds in your wallet. Free Sepolia faucets are linked above.";
+          showToast("Insufficient Sepolia ETH: Your wallet has 0 ETH. Please top up using the faucet link in the modal.", true);
+        } else if (err.code === 4001 || errMsg.includes("user rejected") || errMsg.includes("denied transaction")) {
+          statusText.innerText = "Transaction cancelled in MetaMask.";
+          showToast("MetaMask transaction cancelled.", true);
+        } else {
+          statusText.innerText = "Error: " + err.message;
+          showToast(err.message, true);
+        }
+      } finally {
+        sendBtn.disabled = false;
+      }
+    }
+
+    function openProofModal(proof) {
+      const isIndian = (proof.vendor_code && proof.vendor_code.length === 15) || (proof.risk_factors && proof.risk_factors.includes('GSTIN')) || (proof.file_path && proof.file_path.toLowerCase().endsWith('.pdf'));
+      const currSym = isIndian ? '₹' : '$';
+      document.getElementById('proofModalTitle').innerText = proof.ngo_name + " - " + proof.campaign_title;
+      document.getElementById('proofModalSubtitle').innerText = `${currSym}${Number(proof.amount).toLocaleString(undefined, { minimumFractionDigits: 2 })} paid to ${proof.vendor_name}`;
+      document.getElementById('proofVendorCode').innerText = proof.vendor_code || "N/A";
+      
+      const riskEl = document.getElementById('proofRiskScore');
+      riskEl.innerText = `${proof.risk_score}%`;
+      riskEl.className = proof.risk_score < 20 ? 'font-extrabold text-sm text-emerald-700' : 'font-extrabold text-sm text-amber-700';
+
+      document.getElementById('proofFileHash').innerText = proof.file_hash;
+      
+      const reasonsDiv = document.getElementById('proofRiskReasons');
+      if (proof.risk_factors) {
+        const factors = proof.risk_factors.split('|');
+        reasonsDiv.innerHTML = factors.map(f => `<div class="flex items-center gap-1.5"><i class="fa-solid fa-check text-emerald-600 text-[10px]"></i> ${escapeHtml(f.trim())}</div>`).join('');
+      } else {
+        reasonsDiv.innerText = "Standard invoice heuristics passed.";
+      }
+
+      document.getElementById('proofDownloadLink').href = proof.file_path;
+      document.getElementById('proofModal').classList.remove('hidden');
+    }
+
+    function closeProofModal() {
+      document.getElementById('proofModal').classList.add('hidden');
+    }
+
+    function escapeHtml(text) {
+      if (!text) return '';
+      return String(text)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#039;");
+    }
+  </script>
+</body>
+</html>

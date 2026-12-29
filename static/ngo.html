@@ -1,0 +1,1020 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>NGO Dashboard - Donation Tracker</title>
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <link rel="stylesheet" href="/static/theme.css">
+  <script src="/static/theme.js"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap');
+    body { font-family: 'Plus Jakarta Sans', sans-serif; }
+    .font-mono { font-family: 'JetBrains Mono', monospace; }
+  </style>
+</head>
+<body class="bg-[#f0f2f5] text-slate-800 min-h-screen flex flex-col selection:bg-emerald-600 selection:text-white">
+
+  <!-- Simple Clean Navbar -->
+  <nav class="bg-white border-b border-slate-200/90 sticky top-0 z-40 shadow-sm">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+      
+      <!-- Brand Logo -->
+      <div class="flex items-center space-x-3">
+        <a href="/" class="flex items-center space-x-3">
+          <div class="w-9 h-9 rounded-xl bg-gradient-to-tr from-emerald-600 to-indigo-600 flex items-center justify-center text-white shadow-md shadow-emerald-600/20">
+            <i class="fa-solid fa-building-ngo text-base"></i>
+          </div>
+          <div>
+            <span class="font-extrabold text-base tracking-tight text-slate-900 block leading-tight">Donation Tracker</span>
+            <span class="text-[10px] text-blue-700 font-bold uppercase tracking-wider block">NGO Organization Portal</span>
+          </div>
+        </a>
+      </div>
+
+      <!-- Controls: Theme Toggle + Status Badge + Profile + Logout -->
+      <div class="flex items-center space-x-4">
+        <!-- Light / Dark Theme Button -->
+        <button type="button" onclick="toggleTheme()" class="theme-toggle-btn" title="Toggle Light / Dark Theme">
+          <i class="fa-solid fa-moon theme-toggle-icon"></i>
+          <span class="theme-toggle-label hidden sm:inline">Dark</span>
+        </button>
+
+        <!-- Connect MetaMask Button -->
+        <button id="connectWalletBtn" onclick="connectMetaMask()"
+          class="flex items-center gap-2 px-3.5 py-1.5 rounded-xl text-xs font-bold bg-[#16a34a] hover:bg-[#15803d] text-white shadow-sm transition">
+          <i class="fa-brands fa-ethereum text-sm"></i>
+          <span id="walletBtnText">Connect MetaMask</span>
+        </button>
+
+        <div class="text-right">
+          <div id="ngoNavName" class="text-xs font-bold text-slate-900">NGO Organization</div>
+          <div id="ngoApprovalStatusBadge" class="text-[10px] flex items-center justify-end gap-1 font-bold text-slate-500">
+            Checking status...
+          </div>
+        </div>
+        <button onclick="logout()" title="Logout"
+          class="p-2 rounded-xl text-slate-500 hover:text-rose-600 hover:bg-slate-100 transition text-sm">
+          <i class="fa-solid fa-arrow-right-from-bracket"></i>
+        </button>
+      </div>
+
+    </div>
+  </nav>
+
+  <!-- Approval Alert Banner (Shown if Pending) -->
+  <div id="approvalBanner" class="hidden"></div>
+
+  <!-- Notification Toast -->
+  <div id="toast" class="hidden fixed bottom-6 right-6 max-w-md p-4 rounded-xl text-xs font-semibold border shadow-xl z-50 transition-all"></div>
+
+  <!-- Main Container -->
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 flex-grow space-y-8 w-full">
+
+    <!-- Dedicated NGO Web3 Wallet & On-Chain Funds Management Card -->
+    <div class="bg-white border border-slate-200/90 rounded-2xl p-6 shadow-sm flex flex-col md:flex-row items-start md:items-center justify-between gap-6 transition-all">
+      <div class="flex items-start gap-4">
+        <div class="w-12 h-12 rounded-2xl bg-emerald-50 border border-emerald-200 flex items-center justify-center text-emerald-600 text-xl flex-shrink-0">
+          <i class="fa-brands fa-ethereum"></i>
+        </div>
+        <div class="space-y-1">
+          <div class="flex items-center gap-2 flex-wrap">
+            <h3 class="font-bold text-slate-900 text-sm">NGO Web3 Receiving Wallet & On-Chain Funds</h3>
+            <span id="walletCardStatusBadge" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 text-slate-600 border border-slate-200">Disconnected</span>
+            <span id="walletSyncBadge" class="hidden px-2 py-0.5 rounded-full text-[10px] font-bold bg-blue-50 text-blue-700 border border-blue-200">Linked to Profile</span>
+          </div>
+          <p id="walletCardDescription" class="text-xs text-slate-500">
+            Connect your MetaMask wallet to view live Sepolia ETH funds and ensure donor funds flow directly to your organization on-chain.
+          </p>
+          <div id="walletDetailsRow" class="hidden pt-2 flex flex-wrap items-center gap-3 text-xs font-mono">
+            <div class="bg-slate-50 px-3 py-1.5 rounded-lg border border-slate-200 flex items-center gap-2">
+              <span class="text-slate-400 text-[10px] uppercase font-bold block">Connected Address:</span>
+              <span id="walletAddressDisplay" class="font-bold text-slate-800">--</span>
+              <a id="etherscanLink" href="#" target="_blank" title="View on Etherscan" class="text-emerald-700 hover:text-emerald-800">
+                <i class="fa-solid fa-arrow-up-right-from-square text-[10px]"></i>
+              </a>
+            </div>
+            <div class="bg-emerald-50 px-3 py-1.5 rounded-lg border border-emerald-200 flex items-center gap-2">
+              <span class="text-emerald-700 text-[10px] uppercase font-bold block">Live On-Chain Balance:</span>
+              <span id="walletLiveBalance" class="font-bold text-emerald-800 text-xs">0.0000 ETH</span>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="flex flex-col sm:flex-row items-center gap-2 w-full md:w-auto flex-shrink-0">
+        <button id="pageConnectWalletBtn" onclick="connectMetaMask()"
+          class="w-full sm:w-auto px-4 py-2.5 rounded-xl text-xs font-bold bg-[#16a34a] hover:bg-[#15803d] text-white shadow-sm transition flex items-center justify-center gap-2">
+          <i class="fa-brands fa-ethereum text-sm"></i>
+          <span id="pageWalletBtnText">Connect MetaMask</span>
+        </button>
+        <button id="linkWalletBtn" onclick="linkCurrentWalletToProfile()"
+          class="hidden w-full sm:w-auto px-4 py-2.5 rounded-xl text-xs font-bold bg-white hover:bg-slate-50 text-slate-700 border border-slate-300 shadow-sm transition flex items-center justify-center gap-2">
+          <i class="fa-solid fa-link text-emerald-600"></i>
+          <span>Link to Profile</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Quick Stats Cards Row -->
+    <div class="grid grid-cols-2 sm:grid-cols-4 gap-4">
+      <div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm">
+        <span class="text-[10px] uppercase font-bold text-slate-400">Campaigns Active</span>
+        <div class="text-2xl font-extrabold text-slate-900 mt-1" id="statCampaigns">0</div>
+      </div>
+      <div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm">
+        <span class="text-[10px] uppercase font-bold text-slate-400">Total ETH Raised</span>
+        <div class="text-2xl font-extrabold text-emerald-700 mt-1" id="statEthRaised">0.0000 ETH</div>
+      </div>
+      <div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm">
+        <span class="text-[10px] uppercase font-bold text-slate-400">Wallet Sepolia Balance</span>
+        <div class="text-2xl font-extrabold text-blue-600 mt-1" id="statWalletBalance">0.0000 ETH</div>
+      </div>
+      <div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm">
+        <span class="text-[10px] uppercase font-bold text-slate-400">Approved Expense Proofs</span>
+        <div class="text-2xl font-extrabold text-indigo-600 mt-1" id="statApprovedExpenses">0</div>
+      </div>
+    </div>
+
+    <!-- Section: Submit Spending Proof (AI Fraud Screening) -->
+    <section class="bg-white border border-slate-200/90 rounded-2xl p-6 sm:p-7 shadow-sm space-y-4">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-100 pb-4">
+        <div>
+          <h2 class="text-base font-bold text-slate-900 flex items-center gap-2">
+            <i class="fa-solid fa-cloud-arrow-up text-emerald-600"></i> Submit Spending Proof for AI Audit
+          </h2>
+          <p class="text-xs text-slate-500 mt-0.5">
+            Automatic SHA-256 duplicate collision verification and Scikit-Learn Random Forest fraud scoring (&lt; 20% auto-approves).
+          </p>
+        </div>
+        <span class="text-[11px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-3 py-1 rounded-full flex items-center gap-1.5 self-start">
+          <i class="fa-solid fa-microchip"></i> Random Forest AI Engine (500 Indian Bills Trained)
+        </span>
+      </div>
+
+      <!-- Indian Bills Quick-Test Banner -->
+      <div class="bg-gradient-to-r from-emerald-50 via-teal-50 to-slate-50 border border-emerald-200 rounded-2xl p-4 space-y-3">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <div class="flex items-center gap-2">
+            <span class="w-8 h-8 rounded-xl bg-emerald-600 text-white flex items-center justify-center font-bold text-xs shadow-sm">
+              <i class="fa-solid fa-receipt"></i>
+            </span>
+            <div>
+              <h4 class="text-xs font-bold text-slate-900 flex items-center gap-1.5">
+                <span>1-Click Test with Original Indian GST Invoices</span>
+                <span class="px-2 py-0.5 rounded-full text-[10px] bg-emerald-100 text-emerald-800 font-extrabold border border-emerald-300">500 Indian Bills Model</span>
+              </h4>
+              <p class="text-[11px] text-slate-500">Auto-fill form and attach authentic Indian GST Tax Invoices (Apollo, D-Mart, Sintex, Tanishq, Jan Aushadhi) to test the AI evaluation live.</p>
+            </div>
+          </div>
+          <div class="flex items-center gap-3 self-start sm:self-auto">
+            <label class="flex items-center gap-1.5 text-[11px] font-semibold text-slate-700 cursor-pointer select-none bg-white/80 px-2.5 py-1 rounded-lg border border-slate-200" title="Uncheck to reuse static PDF and test SHA-256 Duplicate Rejection">
+              <input type="checkbox" id="freshSampleToggle" checked class="accent-emerald-600 rounded">
+              <span>Fresh Invoice #</span>
+            </label>
+            <div class="text-[11px] font-mono text-emerald-700 bg-white/80 px-2.5 py-1 rounded-lg border border-emerald-200 font-semibold">
+              <i class="fa-solid fa-check-circle text-emerald-600"></i> Model Accuracy: 100.0%
+            </div>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap gap-2 text-xs" id="indianSamplePillsContainer">
+          <button type="button" onclick="loadSampleIndianBill('apollo')" class="px-3 py-1.5 rounded-xl bg-white hover:bg-emerald-50 text-slate-800 hover:text-emerald-800 border border-slate-200 hover:border-emerald-300 font-semibold transition flex items-center gap-1.5 shadow-sm">
+            <i class="fa-solid fa-prescription-bottle-medical text-emerald-600"></i> Apollo Medical (Legit GST)
+          </button>
+          <button type="button" onclick="loadSampleIndianBill('dmart')" class="px-3 py-1.5 rounded-xl bg-white hover:bg-emerald-50 text-slate-800 hover:text-emerald-800 border border-slate-200 hover:border-emerald-300 font-semibold transition flex items-center gap-1.5 shadow-sm">
+            <i class="fa-solid fa-bowl-rice text-amber-600"></i> D-Mart Rations (Legit GST)
+          </button>
+          <button type="button" onclick="loadSampleIndianBill('sintex')" class="px-3 py-1.5 rounded-xl bg-white hover:bg-emerald-50 text-slate-800 hover:text-emerald-800 border border-slate-200 hover:border-emerald-300 font-semibold transition flex items-center gap-1.5 shadow-sm">
+            <i class="fa-solid fa-faucet-drip text-blue-600"></i> Sintex Water Tanks (Legit GST)
+          </button>
+          <button type="button" onclick="loadSampleIndianBill('tanishq')" class="px-3 py-1.5 rounded-xl bg-white hover:bg-rose-50 text-slate-800 hover:text-rose-800 border border-slate-200 hover:border-rose-300 font-semibold transition flex items-center gap-1.5 shadow-sm">
+            <i class="fa-solid fa-gem text-rose-600"></i> Tanishq Jewellery (Fraud Test)
+          </button>
+          <button type="button" onclick="loadSampleIndianBill('discrepancy')" class="px-3 py-1.5 rounded-xl bg-white hover:bg-rose-50 text-slate-800 hover:text-rose-800 border border-slate-200 hover:border-rose-300 font-semibold transition flex items-center gap-1.5 shadow-sm">
+            <i class="fa-solid fa-triangle-exclamation text-rose-600"></i> Jan Aushadhi 100x Discrepancy
+          </button>
+        </div>
+      </div>
+
+      <!-- Upload Form -->
+      <form id="expenseForm" onsubmit="handleExpenseUpload(event)" class="space-y-4">
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
+          <div>
+            <label class="block font-bold text-slate-700 mb-1">Associated Campaign</label>
+            <select id="expCampaignId" class="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-slate-800 focus:outline-none focus:border-emerald-600 focus:bg-white transition">
+              <option value="">Select a Campaign (Optional)</option>
+            </select>
+          </div>
+
+          <div>
+            <label class="block font-bold text-slate-700 mb-1">Invoice Amount (₹ INR / $ USD)</label>
+            <div class="relative">
+              <span class="absolute inset-y-0 left-0 pl-3 flex items-center text-slate-400 font-bold">₹</span>
+              <input type="number" id="expAmount" step="0.01" min="1" required placeholder="e.g. 4446.40"
+                class="w-full pl-7 pr-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-bold text-slate-900 focus:outline-none focus:border-emerald-600 focus:bg-white transition">
+            </div>
+          </div>
+
+          <div>
+            <label class="block font-bold text-slate-700 mb-1">Vendor / Contractor Name</label>
+            <input type="text" id="expVendorName" required placeholder="e.g. Apex Solar Hardware Ltd"
+              class="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-slate-800 focus:outline-none focus:border-emerald-600 focus:bg-white transition">
+          </div>
+
+          <div>
+            <label class="block font-bold text-slate-700 mb-1">Vendor Tax ID / Business Reg Code</label>
+            <input type="text" id="expVendorCode" required placeholder="e.g. VEND-TX-90210"
+              class="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl font-mono text-slate-800 focus:outline-none focus:border-emerald-600 focus:bg-white transition">
+          </div>
+        </div>
+
+        <div class="text-xs">
+          <label class="block font-bold text-slate-700 mb-1">Expenditure Purpose & Itemized Description</label>
+          <textarea id="expDescription" rows="2" required placeholder="Describe how donor funds were utilized..."
+            class="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-slate-800 focus:outline-none focus:border-emerald-600 focus:bg-white transition"></textarea>
+        </div>
+
+        <div class="text-xs">
+          <label class="block font-bold text-slate-700 mb-1">Invoice Receipt Attachment (PDF, PNG, JPG)</label>
+          <input type="file" id="expFile" required accept=".pdf,.png,.jpg,.jpeg,.webp"
+            class="w-full text-xs text-slate-500 file:mr-4 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-bold file:bg-emerald-50 file:text-emerald-700 hover:file:bg-emerald-100 cursor-pointer bg-slate-50 border border-slate-200 rounded-xl">
+          <p class="text-[11px] text-slate-400 mt-1">
+            <i class="fa-solid fa-fingerprint text-emerald-600 mr-1"></i> A cryptographic SHA-256 hash is computed in real-time. Submitting the exact same receipt twice will trigger immediate duplicate rejection.
+          </p>
+        </div>
+
+        <!-- Submit Button -->
+        <button type="submit" id="expSubmitBtn"
+          class="w-full sm:w-auto py-2.5 px-6 bg-[#16a34a] hover:bg-[#15803d] text-white font-bold text-xs rounded-xl shadow-sm transition flex items-center justify-center gap-2">
+          <i class="fa-solid fa-shield-virus"></i>
+          <span>Submit for AI Fraud Evaluation</span>
+        </button>
+      </form>
+    </section>
+
+    <!-- Section: My Campaigns -->
+    <section class="space-y-4">
+      <div class="flex items-center justify-between">
+        <div>
+          <h2 class="text-base font-bold text-slate-900 flex items-center gap-2">
+            <i class="fa-solid fa-bullhorn text-blue-600"></i> My Fundraising Campaigns
+          </h2>
+          <p class="text-xs text-slate-500">Campaigns receiving direct Sepolia ETH donations</p>
+        </div>
+        <button id="openNewCampaignBtn" onclick="openCampaignModal()"
+          class="px-3.5 py-2 rounded-xl text-xs font-bold bg-[#16a34a] hover:bg-[#15803d] text-white transition flex items-center gap-2 shadow-sm">
+          <i class="fa-solid fa-plus text-[10px]"></i> Launch Campaign
+        </button>
+      </div>
+
+      <div id="ngoCampaignsGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+        <div class="col-span-full py-8 text-center text-slate-400 border border-slate-200 rounded-2xl bg-white">
+          Loading campaigns...
+        </div>
+      </div>
+    </section>
+
+    <!-- Section: Submitted Invoices & Fraud Audit Ledger -->
+    <section class="space-y-4">
+      <div class="flex items-center justify-between">
+        <div>
+          <h2 class="text-base font-bold text-slate-900 flex items-center gap-2">
+            <i class="fa-solid fa-file-invoice text-amber-500"></i> Invoice Audit History & AI Verdicts
+          </h2>
+          <p class="text-xs text-slate-500">Track all uploaded bills, risk scores, and approval milestones</p>
+        </div>
+        <button onclick="refreshData()" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 transition flex items-center gap-1.5 shadow-sm">
+          <i class="fa-solid fa-rotate text-emerald-600"></i> Refresh
+        </button>
+      </div>
+
+      <div class="bg-white border border-slate-200/90 rounded-2xl overflow-hidden shadow-sm">
+        <div class="overflow-x-auto">
+          <table class="w-full text-left text-xs">
+            <thead class="bg-slate-50 border-b border-slate-200 text-slate-500 font-semibold uppercase tracking-wider text-[11px]">
+              <tr>
+                <th class="py-3.5 px-5">Campaign & Vendor</th>
+                <th class="py-3.5 px-5">Amount</th>
+                <th class="py-3.5 px-5">SHA-256 Hash</th>
+                <th class="py-3.5 px-5">AI Risk Score</th>
+                <th class="py-3.5 px-5">Status Verdict</th>
+                <th class="py-3.5 px-5 text-right">View Proof</th>
+              </tr>
+            </thead>
+            <tbody id="ngoExpensesTable" class="divide-y divide-slate-100 text-slate-600">
+              <tr><td colspan="6" class="py-6 text-center text-slate-400">Loading invoice proofs...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- LAUNCH CAMPAIGN MODAL -->
+  <div id="campaignModal" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+    <div class="bg-white border border-slate-200 rounded-2xl max-w-lg w-full p-6 shadow-2xl relative text-xs">
+      <button onclick="closeCampaignModal()" class="absolute top-4 right-4 text-slate-400 hover:text-slate-700 text-lg">
+        <i class="fa-solid fa-xmark"></i>
+      </button>
+
+      <div class="flex items-center gap-3 mb-4">
+        <div class="w-10 h-10 rounded-xl bg-emerald-50 border border-emerald-200 flex items-center justify-center text-emerald-600 text-lg">
+          <i class="fa-solid fa-bullhorn"></i>
+        </div>
+        <div>
+          <h3 class="text-base font-bold text-slate-900">Create Fundraising Campaign</h3>
+          <p class="text-[11px] text-slate-500">Launch a verified Sepolia cause for donors</p>
+        </div>
+      </div>
+
+      <form onsubmit="handleCreateCampaign(event)" class="space-y-3">
+        <div>
+          <label class="block font-bold text-slate-700 mb-1">Campaign Title</label>
+          <input type="text" id="newCampTitle" required placeholder="e.g. Emergency Medical Supply Drone Delivery"
+            class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-slate-900 font-semibold focus:outline-none focus:border-emerald-600 focus:bg-white">
+        </div>
+
+        <div>
+          <label class="block font-bold text-slate-700 mb-1">Description & Goals</label>
+          <textarea id="newCampDesc" rows="3" required placeholder="Describe the mission, timeline, and how donations will be tracked..."
+            class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-slate-800 focus:outline-none focus:border-emerald-600 focus:bg-white"></textarea>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block font-bold text-slate-700 mb-1">Target (ETH)</label>
+            <input type="number" id="newCampTarget" step="0.1" min="0.1" value="2.0" required
+              class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl font-bold text-slate-900 focus:outline-none focus:border-emerald-600 focus:bg-white">
+          </div>
+          <div>
+            <div class="flex items-center justify-between mb-1">
+              <label class="block font-bold text-slate-700">Receiving Wallet (Sepolia)</label>
+              <button type="button" onclick="useConnectedWalletInModal()" class="text-[10px] text-emerald-700 font-bold hover:underline">
+                Use Connected
+              </button>
+            </div>
+            <input type="text" id="newCampWallet" required placeholder="0x..."
+              class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl font-mono text-slate-900 focus:outline-none focus:border-emerald-600 focus:bg-white">
+          </div>
+        </div>
+
+        <button type="submit" id="createCampSubmitBtn"
+          class="w-full py-2.5 bg-[#16a34a] hover:bg-[#15803d] text-white font-bold rounded-xl transition shadow-sm">
+          Publish Campaign to Ledger
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- AI VERDICT RESULT MODAL -->
+  <div id="aiResultModal" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+    <div class="bg-white border border-slate-200 rounded-2xl max-w-lg w-full p-6 shadow-2xl relative text-xs">
+      <div id="aiVerdictHeader" class="text-center pb-4 border-b border-slate-100"></div>
+
+      <div class="py-4 space-y-3">
+        <div class="bg-slate-50 p-3 rounded-xl border border-slate-200">
+          <span class="text-slate-400 font-bold block text-[10px] uppercase">SHA-256 Digest</span>
+          <span id="aiResultHash" class="font-mono text-emerald-800 font-semibold break-all select-all text-[11px]"></span>
+        </div>
+
+        <div class="bg-slate-50 p-3 rounded-xl border border-slate-200">
+          <span class="text-slate-400 font-bold block text-[10px] uppercase mb-1">Random Forest Evaluation</span>
+          <p id="aiResultMsg" class="text-slate-800 leading-relaxed"></p>
+        </div>
+
+        <div id="aiResultReasonsBox" class="bg-slate-50 p-3 rounded-xl border border-slate-200">
+          <span class="text-slate-400 font-bold block text-[10px] uppercase mb-1">Model Heuristics</span>
+          <div id="aiResultReasons" class="text-slate-700 space-y-1"></div>
+        </div>
+      </div>
+
+      <button onclick="closeAiResultModal()"
+        class="w-full py-2.5 bg-slate-900 hover:bg-slate-800 text-white font-bold rounded-xl transition">
+        Acknowledge & Close
+      </button>
+    </div>
+  </div>
+
+  <script>
+    let currentUser = null;
+    let ngoCampaigns = [];
+    let currentAccount = null;
+
+    // Initialize MetaMask listeners
+    if (typeof window.ethereum !== 'undefined') {
+      window.ethereum.on('accountsChanged', handleAccountsChanged);
+      window.ethereum.on('chainChanged', () => window.location.reload());
+      try {
+        window.ethereum.request({ method: 'eth_accounts' }).then(accounts => {
+          if (accounts && accounts.length > 0) handleAccountsChanged(accounts);
+        });
+      } catch (e) {
+        console.warn("MetaMask initial check:", e);
+      }
+    }
+
+    window.addEventListener('DOMContentLoaded', async () => {
+      const stored = localStorage.getItem('currentUser');
+      if (!stored) {
+        window.location.href = '/ngo-login';
+        return;
+      }
+      currentUser = JSON.parse(stored);
+
+      if (currentUser.role !== 'ngo') {
+        alert("This portal is designated for NGO accounts.");
+        window.location.href = '/donor';
+        return;
+      }
+
+      document.getElementById('ngoNavName').innerText = currentUser.name;
+      await syncUserProfile();
+      await refreshData();
+    });
+
+    async function connectMetaMask() {
+      if (typeof window.ethereum === 'undefined') {
+        showToast("MetaMask extension not found. Please install MetaMask.", true);
+        window.open('https://metamask.io/download/', '_blank');
+        return;
+      }
+
+      try {
+        let accounts;
+        try {
+          // Request permissions to force the MetaMask extension popup to open every time
+          const permissions = await window.ethereum.request({
+            method: 'wallet_requestPermissions',
+            params: [{ eth_accounts: {} }]
+          });
+          accounts = permissions[0]?.caveats?.[0]?.value || [];
+        } catch (permErr) {
+          if (permErr && permErr.code === 4001) {
+            showToast("MetaMask connection request was cancelled.", true);
+            return;
+          }
+          // Fallback to standard eth_requestAccounts
+          accounts = await window.ethereum.request({ method: 'eth_requestAccounts' });
+        }
+
+        if (accounts && accounts.length > 0) {
+          handleAccountsChanged(accounts);
+        }
+      } catch (err) {
+        if (err && err.code === -32002) {
+          showToast("MetaMask extension popup is already pending! Please click the MetaMask icon in your browser toolbar.", true);
+        } else if (err && err.code === 4001) {
+          showToast("MetaMask connection request was cancelled by the user.", true);
+        } else {
+          showToast("Error connecting MetaMask: " + (err.message || err), true);
+        }
+      }
+    }
+
+    async function handleAccountsChanged(accounts) {
+      const navBtn = document.getElementById('walletBtnText');
+      const pageBtn = document.getElementById('pageWalletBtnText');
+      const statusBadge = document.getElementById('walletCardStatusBadge');
+      const syncBadge = document.getElementById('walletSyncBadge');
+      const desc = document.getElementById('walletCardDescription');
+      const detailsRow = document.getElementById('walletDetailsRow');
+      const addrDisplay = document.getElementById('walletAddressDisplay');
+      const balanceDisplay = document.getElementById('walletLiveBalance');
+      const statBalance = document.getElementById('statWalletBalance');
+      const etherscanLink = document.getElementById('etherscanLink');
+      const linkBtn = document.getElementById('linkWalletBtn');
+
+      if (!accounts || accounts.length === 0) {
+        currentAccount = null;
+        if (navBtn) navBtn.innerText = "Connect MetaMask";
+        if (pageBtn) pageBtn.innerText = "Connect MetaMask";
+        if (statusBadge) {
+          statusBadge.innerText = "Disconnected";
+          statusBadge.className = "px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 text-slate-600 border border-slate-200";
+        }
+        if (syncBadge) syncBadge.classList.add('hidden');
+        if (detailsRow) detailsRow.classList.add('hidden');
+        if (linkBtn) linkBtn.classList.add('hidden');
+        if (statBalance) statBalance.innerText = "0.0000 ETH";
+        if (desc) desc.innerText = "Connect your MetaMask wallet to view live Sepolia ETH funds and ensure donor funds flow directly to your organization on-chain.";
+      } else {
+        currentAccount = accounts[0];
+        const shortAddr = currentAccount.slice(0, 6) + "..." + currentAccount.slice(-4);
+        if (navBtn) navBtn.innerText = shortAddr;
+        if (pageBtn) pageBtn.innerText = "Connected: " + shortAddr;
+        if (statusBadge) {
+          statusBadge.innerText = "Connected";
+          statusBadge.className = "px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200";
+        }
+        if (detailsRow) detailsRow.classList.remove('hidden');
+        if (addrDisplay) addrDisplay.innerText = currentAccount;
+        if (etherscanLink) {
+          etherscanLink.href = `https://sepolia.etherscan.io/address/${currentAccount}`;
+        }
+
+        // Fetch Live Sepolia ETH Balance
+        try {
+          let ethVal = "0.0000";
+          const balanceHex = await window.ethereum.request({
+            method: 'eth_getBalance',
+            params: [currentAccount, 'latest']
+          });
+          const balanceWei = BigInt(balanceHex);
+          ethVal = (Number(balanceWei) / 1e18).toFixed(4);
+
+          // If MetaMask returned 0 (e.g. if connected to Mainnet), check Sepolia directly
+          if (balanceWei === 0n) {
+            try {
+              const rpcRes = await fetch('https://ethereum-sepolia-rpc.publicnode.com', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                  jsonrpc: '2.0',
+                  id: 1,
+                  method: 'eth_getBalance',
+                  params: [currentAccount, 'latest']
+                })
+              });
+              const rpcData = await rpcRes.json();
+              if (rpcData && rpcData.result) {
+                const sepWei = BigInt(rpcData.result);
+                if (sepWei > 0n) {
+                  ethVal = (Number(sepWei) / 1e18).toFixed(4);
+                }
+              }
+            } catch (rpcErr) {
+              console.warn("Direct Sepolia RPC balance check fallback:", rpcErr);
+            }
+          }
+
+          if (balanceDisplay) balanceDisplay.innerText = `${ethVal} ETH`;
+          if (statBalance) statBalance.innerText = `${ethVal} ETH`;
+        } catch (balErr) {
+          console.warn("Balance query error:", balErr);
+          if (balanceDisplay) balanceDisplay.innerText = "0.0000 ETH";
+        }
+
+        // Compare with registered profile wallet
+        const isLinked = currentUser.wallet_address && (currentUser.wallet_address.toLowerCase() === currentAccount.toLowerCase());
+        if (syncBadge) {
+          syncBadge.classList.remove('hidden');
+          if (isLinked) {
+            syncBadge.className = "px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200";
+            syncBadge.innerHTML = `<i class="fa-solid fa-check text-[9px]"></i> Profile Receiving Wallet`;
+            if (linkBtn) linkBtn.classList.add('hidden');
+            if (desc) desc.innerText = `Active Receiving Wallet: ${currentAccount}. This address is verified and set as your default for fundraising campaigns.`;
+          } else {
+            syncBadge.className = "px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-50 text-amber-700 border border-amber-200";
+            syncBadge.innerHTML = `<i class="fa-solid fa-triangle-exclamation text-[9px]"></i> Unsaved Wallet`;
+            if (linkBtn) linkBtn.classList.remove('hidden');
+            if (desc) desc.innerText = `Connected MetaMask wallet (${shortAddr}) differs from profile wallet (${currentUser.wallet_address || 'None'}). Click 'Link to Profile' to set this as your default receiving address.`;
+          }
+        }
+        showToast("Connected: " + shortAddr);
+      }
+    }
+
+    async function linkCurrentWalletToProfile() {
+      if (!currentAccount) {
+        showToast("Please connect MetaMask first.", true);
+        return;
+      }
+      try {
+        const res = await fetch(`/api/auth/user/${currentUser.id}/wallet`, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ wallet_address: currentAccount })
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.detail || "Failed linking wallet.");
+
+        currentUser.wallet_address = currentAccount;
+        localStorage.setItem('currentUser', JSON.stringify(currentUser));
+        showToast("Successfully linked wallet to NGO profile!");
+        await handleAccountsChanged([currentAccount]);
+      } catch (err) {
+        showToast(err.message, true);
+      }
+    }
+
+    function useConnectedWalletInModal() {
+      if (currentAccount) {
+        document.getElementById('newCampWallet').value = currentAccount;
+        showToast("Inserted connected wallet address.");
+      } else {
+        showToast("Please connect MetaMask first.", true);
+      }
+    }
+
+    function logout() {
+      localStorage.removeItem('currentUser');
+      window.location.href = '/ngo-login';
+    }
+
+    function showToast(msg, isError = false) {
+      const toast = document.getElementById('toast');
+      toast.classList.remove('hidden');
+      if (isError) {
+        toast.className = "fixed bottom-6 right-6 max-w-md p-4 rounded-xl text-xs font-semibold border bg-rose-50 border-rose-200 text-rose-800 shadow-xl flex items-center gap-2 z-50";
+        toast.innerHTML = `<i class="fa-solid fa-circle-exclamation text-rose-500 text-sm"></i> <span>${msg}</span>`;
+      } else {
+        toast.className = "fixed bottom-6 right-6 max-w-md p-4 rounded-xl text-xs font-semibold border bg-emerald-50 border-emerald-200 text-emerald-800 shadow-xl flex items-center gap-2 z-50";
+        toast.innerHTML = `<i class="fa-solid fa-circle-check text-emerald-600 text-sm"></i> <span>${msg}</span>`;
+      }
+      setTimeout(() => toast.classList.add('hidden'), 4500);
+    }
+
+    async function syncUserProfile() {
+      try {
+        const res = await fetch(`/api/auth/user/${currentUser.id}`);
+        if (res.ok) {
+          currentUser = await res.json();
+          localStorage.setItem('currentUser', JSON.stringify(currentUser));
+        }
+
+        const badge = document.getElementById('ngoApprovalStatusBadge');
+        const banner = document.getElementById('approvalBanner');
+        const uploadBtn = document.getElementById('expSubmitBtn');
+        const launchBtn = document.getElementById('openNewCampaignBtn');
+
+        if (currentUser.is_approved) {
+          badge.className = "text-[10px] flex items-center justify-end gap-1 font-bold text-emerald-700";
+          badge.innerHTML = `<i class="fa-solid fa-circle-check text-[9px]"></i> Verified NGO`;
+          banner.classList.add('hidden');
+          uploadBtn.disabled = false;
+          launchBtn.disabled = false;
+        } else {
+          badge.className = "text-[10px] flex items-center justify-end gap-1 font-bold text-amber-700";
+          badge.innerHTML = `<i class="fa-solid fa-clock text-[9px]"></i> Verification Pending`;
+          
+          banner.classList.remove('hidden');
+          banner.className = "bg-amber-50 border-b border-amber-200 text-amber-900 px-4 py-3 text-xs flex items-center justify-between";
+          banner.innerHTML = `
+            <div class="max-w-7xl mx-auto flex items-center gap-2.5 w-full">
+              <i class="fa-solid fa-triangle-exclamation text-amber-600 text-base"></i>
+              <span><strong>Account Pending Approval:</strong> Your NGO account has not yet been verified by the Administrator. Campaign launches and expense submissions are locked until approved.</span>
+            </div>
+          `;
+          uploadBtn.disabled = true;
+          uploadBtn.classList.add('opacity-50', 'cursor-not-allowed');
+          launchBtn.disabled = true;
+          launchBtn.classList.add('opacity-50', 'cursor-not-allowed');
+        }
+
+      } catch (e) {
+        console.error("Profile sync error:", e);
+      }
+    }
+
+    async function refreshData() {
+      await Promise.all([
+        loadNgoCampaigns(),
+        loadNgoExpenses()
+      ]);
+    }
+
+    async function loadNgoCampaigns() {
+      try {
+        const res = await fetch('/api/campaigns');
+        const allCamp = await res.json();
+        ngoCampaigns = allCamp.filter(c => c.ngo_id === currentUser.id);
+
+        document.getElementById('statCampaigns').innerText = ngoCampaigns.length;
+        const totalRaised = ngoCampaigns.reduce((acc, c) => acc + (c.raised_eth || 0), 0);
+        document.getElementById('statEthRaised').innerText = `${Number(totalRaised).toFixed(4)} ETH`;
+
+        const select = document.getElementById('expCampaignId');
+        select.innerHTML = '<option value="">Select a Campaign (Optional)</option>' +
+          ngoCampaigns.map(c => `<option value="${c.id}">${escapeHtml(c.title)}</option>`).join('');
+
+        const grid = document.getElementById('ngoCampaignsGrid');
+        if (ngoCampaigns.length === 0) {
+          grid.innerHTML = `
+            <div class="col-span-full py-8 text-center text-slate-400 border border-slate-200 rounded-2xl bg-white">
+              <i class="fa-solid fa-hand-holding-heart text-2xl text-slate-300 mb-1"></i>
+              <p>No active campaigns created yet.</p>
+            </div>`;
+          return;
+        }
+
+        grid.innerHTML = ngoCampaigns.map(c => {
+          const pct = Math.min(100, Math.round((c.raised_eth / c.target_eth) * 100));
+          const shortAddr = c.wallet_address ? (c.wallet_address.slice(0, 6) + "..." + c.wallet_address.slice(-4)) : "Not set";
+          return `
+            <div class="bg-white border border-slate-200/90 rounded-2xl p-5 shadow-sm flex flex-col justify-between">
+              <div>
+                <h4 class="font-bold text-slate-900 text-sm mb-1">${escapeHtml(c.title)}</h4>
+                <p class="text-slate-500 text-xs line-clamp-2 mb-3">${escapeHtml(c.description)}</p>
+              </div>
+              <div>
+                <div class="flex justify-between text-xs mb-1 font-bold">
+                  <span class="text-slate-900">${c.raised_eth} / ${c.target_eth} ETH</span>
+                  <span class="text-emerald-700">${pct}%</span>
+                </div>
+                <div class="w-full bg-slate-100 h-2 rounded-full overflow-hidden border border-slate-200">
+                  <div class="bg-[#16a34a] h-full rounded-full" style="width: ${pct}%"></div>
+                </div>
+                <div class="mt-3 pt-2.5 border-t border-slate-100 flex items-center justify-between text-[11px] font-mono text-slate-500">
+                  <span class="truncate" title="${c.wallet_address}">Receiving: ${shortAddr}</span>
+                  ${c.wallet_address ? `
+                    <a href="https://sepolia.etherscan.io/address/${c.wallet_address}" target="_blank" class="text-emerald-700 hover:text-emerald-800 flex items-center gap-1 font-sans font-bold">
+                      <span>Etherscan</span>
+                      <i class="fa-solid fa-arrow-up-right-from-square text-[9px]"></i>
+                    </a>
+                  ` : ''}
+                </div>
+              </div>
+            </div>
+          `;
+        }).join('');
+
+      } catch (err) {
+        console.error("Error loading campaigns:", err);
+      }
+    }
+
+    async function loadNgoExpenses() {
+      try {
+        const res = await fetch(`/api/expenses?ngo_id=${currentUser.id}`);
+        const expenses = await res.json();
+        const tbody = document.getElementById('ngoExpensesTable');
+
+        let approvedCount = 0;
+        let flaggedCount = 0;
+
+        expenses.forEach(e => {
+          if (e.status === 'AUTO_APPROVED' || e.status === 'ADMIN_APPROVED') approvedCount++;
+          if (e.status === 'FLAGGED_FOR_ADMIN') flaggedCount++;
+        });
+
+        const approvedEl = document.getElementById('statApprovedExpenses');
+        if (approvedEl) approvedEl.innerText = approvedCount;
+        const flaggedEl = document.getElementById('statFlaggedExpenses');
+        if (flaggedEl) flaggedEl.innerText = flaggedCount;
+
+        if (expenses.length === 0) {
+          tbody.innerHTML = `<tr><td colspan="6" class="py-6 text-center text-slate-400">No expense proofs submitted yet.</td></tr>`;
+          return;
+        }
+
+        tbody.innerHTML = expenses.map(e => {
+          let badgeHtml = '';
+          if (e.status === 'AUTO_APPROVED') {
+            badgeHtml = `<span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 border border-emerald-200 text-emerald-700 flex items-center gap-1 w-fit"><i class="fa-solid fa-robot"></i> Auto-Approved</span>`;
+          } else if (e.status === 'ADMIN_APPROVED') {
+            badgeHtml = `<span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-blue-50 border border-blue-200 text-blue-700 flex items-center gap-1 w-fit"><i class="fa-solid fa-check"></i> Admin Approved</span>`;
+          } else if (e.status === 'FLAGGED_FOR_ADMIN') {
+            badgeHtml = `<span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-amber-50 border border-amber-200 text-amber-700 flex items-center gap-1 w-fit"><i class="fa-solid fa-triangle-exclamation"></i> Under Review</span>`;
+          } else if (e.status === 'REJECTED_DUPLICATE') {
+            badgeHtml = `<span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-rose-50 border border-rose-200 text-rose-700 flex items-center gap-1 w-fit"><i class="fa-solid fa-copy"></i> Duplicate Rejected</span>`;
+          } else if (e.status === 'ADMIN_REJECTED') {
+            badgeHtml = `<span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-rose-50 border border-rose-200 text-rose-700 flex items-center gap-1 w-fit"><i class="fa-solid fa-ban"></i> Admin Rejected</span>`;
+          } else {
+            badgeHtml = `<span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 text-slate-600 w-fit">${e.status}</span>`;
+          }
+
+          const isIndian = (e.vendor_code && e.vendor_code.length === 15) || (e.risk_factors && e.risk_factors.includes('GSTIN')) || (e.file_filename && e.file_filename.toLowerCase().endsWith('.pdf'));
+          const currSym = isIndian ? '₹' : '$';
+
+          return `
+            <tr class="hover:bg-slate-50/80 transition">
+              <td class="py-3 px-5">
+                <div class="font-bold text-slate-900">${escapeHtml(e.vendor_name)}</div>
+                <div class="text-[11px] text-slate-400">${escapeHtml(e.campaign_title)}</div>
+              </td>
+              <td class="py-3 px-5 font-bold text-slate-900">${currSym}${Number(e.amount).toLocaleString(undefined, { minimumFractionDigits: 2 })}</td>
+              <td class="py-3 px-5 font-mono text-[11px] text-slate-400" title="${e.file_hash}">
+                ${e.file_hash.slice(0, 8)}...${e.file_hash.slice(-6)}
+              </td>
+              <td class="py-3 px-5 font-bold ${e.risk_score < 20 ? 'text-emerald-700' : 'text-amber-700'}">${e.risk_score}%</td>
+              <td class="py-3 px-5">${badgeHtml}</td>
+              <td class="py-3 px-5 text-right">
+                <a href="${e.file_path}" target="_blank"
+                  class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold border border-slate-200 transition inline-flex items-center gap-1">
+                  <i class="fa-solid fa-arrow-up-right-from-square text-[10px] text-emerald-700"></i> Open
+                </a>
+              </td>
+            </tr>
+          `;
+        }).join('');
+
+      } catch (err) {
+        console.error("Error loading expenses:", err);
+      }
+    }
+
+    async function handleExpenseUpload(e) {
+      e.preventDefault();
+
+      if (!currentUser.is_approved) {
+        showToast("Your NGO account is pending Admin approval.", true);
+        return;
+      }
+
+      const fileInput = document.getElementById('expFile');
+      if (!fileInput.files || fileInput.files.length === 0) {
+        showToast("Please select an invoice document/image.", true);
+        return;
+      }
+
+      const btn = document.getElementById('expSubmitBtn');
+      btn.disabled = true;
+      btn.innerHTML = `<i class="fa-solid fa-circle-notch fa-spin"></i> Running SHA-256 & AI Model...`;
+
+      const formData = new FormData();
+      formData.append('ngo_id', currentUser.id);
+      const campId = document.getElementById('expCampaignId').value;
+      if (campId) formData.append('campaign_id', campId);
+      formData.append('amount', document.getElementById('expAmount').value);
+      formData.append('vendor_name', document.getElementById('expVendorName').value);
+      formData.append('vendor_code', document.getElementById('expVendorCode').value);
+      formData.append('description', document.getElementById('expDescription').value);
+      formData.append('file', fileInput.files[0]);
+
+      try {
+        const res = await fetch('/api/expenses', { method: 'POST', body: formData });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.detail || "Submission failed");
+
+        showAiVerdictModal(data);
+        document.getElementById('expenseForm').reset();
+        await refreshData();
+
+      } catch (err) {
+        showToast(err.message, true);
+      } finally {
+        btn.disabled = false;
+        btn.innerHTML = `<i class="fa-solid fa-shield-virus"></i> <span>Submit for AI Fraud Evaluation</span>`;
+      }
+    }
+
+    function showAiVerdictModal(data) {
+      const header = document.getElementById('aiVerdictHeader');
+      const hashSpan = document.getElementById('aiResultHash');
+      const msgP = document.getElementById('aiResultMsg');
+      const reasonsBox = document.getElementById('aiResultReasonsBox');
+      const reasonsList = document.getElementById('aiResultReasons');
+
+      hashSpan.innerText = data.file_hash;
+      msgP.innerText = data.message;
+
+      if (data.status === 'REJECTED_DUPLICATE') {
+        header.innerHTML = `
+          <div class="w-12 h-12 rounded-full bg-rose-100 text-rose-600 flex items-center justify-center mx-auto mb-2 text-xl font-bold">
+            <i class="fa-solid fa-ban"></i>
+          </div>
+          <h3 class="text-base font-extrabold text-rose-700">Duplicate Invoice Rejected</h3>
+          <p class="text-xs text-rose-600 font-semibold mt-0.5">SHA-256 Collision Detected (Fraud Risk: 100%)</p>
+        `;
+        reasonsBox.classList.add('hidden');
+      } else if (data.status === 'AUTO_APPROVED') {
+        header.innerHTML = `
+          <div class="w-12 h-12 rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center mx-auto mb-2 text-xl font-bold">
+            <i class="fa-solid fa-circle-check"></i>
+          </div>
+          <h3 class="text-base font-extrabold text-emerald-700">Invoice Auto-Approved</h3>
+          <p class="text-xs text-emerald-600 font-semibold mt-0.5">AI Fraud Risk Score: ${data.risk_score}% (&lt; 20% Threshold)</p>
+        `;
+        reasonsBox.classList.remove('hidden');
+        renderReasons(data.risk_factors);
+      } else {
+        header.innerHTML = `
+          <div class="w-12 h-12 rounded-full bg-amber-100 text-amber-600 flex items-center justify-center mx-auto mb-2 text-xl font-bold">
+            <i class="fa-solid fa-triangle-exclamation"></i>
+          </div>
+          <h3 class="text-base font-extrabold text-amber-700">Flagged For Admin Review</h3>
+          <p class="text-xs text-amber-600 font-semibold mt-0.5">AI Fraud Risk Score: ${data.risk_score}% (&ge; 20% Threshold)</p>
+        `;
+        reasonsBox.classList.remove('hidden');
+        renderReasons(data.risk_factors);
+      }
+
+      document.getElementById('aiResultModal').classList.remove('hidden');
+    }
+
+    function renderReasons(factors) {
+      const list = document.getElementById('aiResultReasons');
+      if (!factors || factors.length === 0) {
+        list.innerHTML = `<span class="text-slate-400">Standard invoice metrics evaluated.</span>`;
+        return;
+      }
+      list.innerHTML = factors.map(f => `
+        <div class="flex items-center gap-1.5 text-slate-700">
+          <i class="fa-solid fa-caret-right text-emerald-600"></i>
+          <span>${escapeHtml(f)}</span>
+        </div>
+      `).join('');
+    }
+
+    function closeAiResultModal() {
+      document.getElementById('aiResultModal').classList.add('hidden');
+    }
+
+    async function loadSampleIndianBill(id) {
+      try {
+        const useFresh = document.getElementById('freshSampleToggle')?.checked !== false;
+        let sample;
+        if (useFresh) {
+          const res = await fetch(`/api/bills/sample-indian-bills/${id}/fresh`);
+          if (!res.ok) throw new Error("Failed to generate fresh Indian GST invoice");
+          sample = await res.json();
+        } else {
+          const res = await fetch('/api/bills/sample-indian-bills');
+          const samples = await res.json();
+          sample = samples.find(s => s.id === id);
+        }
+        if (!sample) return;
+
+        document.getElementById('expAmount').value = sample.amount;
+        document.getElementById('expVendorName').value = sample.vendor_name;
+        document.getElementById('expVendorCode').value = sample.vendor_code;
+        document.getElementById('expDescription').value = sample.description;
+
+        // Fetch PDF blob and attach to expFile
+        const fileRes = await fetch(sample.pdf_url);
+        const blob = await fileRes.blob();
+        const file = new File([blob], sample.filename, { type: "application/pdf" });
+
+        const dataTransfer = new DataTransfer();
+        dataTransfer.items.add(file);
+        document.getElementById('expFile').files = dataTransfer.files;
+
+        showToast(`Loaded ${useFresh ? 'Fresh ' : 'Static '}${sample.title} (₹${Number(sample.amount).toLocaleString()})`);
+      } catch (e) {
+        console.error("Error loading sample bill:", e);
+        showToast("Failed to load sample Indian invoice.", true);
+      }
+    }
+
+    function openCampaignModal() {
+      if (!currentUser.is_approved) {
+        showToast("Your NGO account is pending approval.", true);
+        return;
+      }
+      document.getElementById('newCampWallet').value = currentAccount || currentUser.wallet_address || "";
+      document.getElementById('campaignModal').classList.remove('hidden');
+    }
+
+    function closeCampaignModal() {
+      document.getElementById('campaignModal').classList.add('hidden');
+    }
+
+    async function handleCreateCampaign(e) {
+      e.preventDefault();
+      const title = document.getElementById('newCampTitle').value.trim();
+      const description = document.getElementById('newCampDesc').value.trim();
+      const target_eth = parseFloat(document.getElementById('newCampTarget').value);
+      const wallet_address = document.getElementById('newCampWallet').value.trim();
+      const btn = document.getElementById('createCampSubmitBtn');
+
+      if (!wallet_address.startsWith("0x") || wallet_address.length !== 42) {
+        showToast("Receiving address must be a valid 42-character Ethereum address (0x...).", true);
+        return;
+      }
+
+      btn.disabled = true;
+      btn.innerText = "Publishing Campaign...";
+
+      try {
+        const res = await fetch('/api/campaigns', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            ngo_id: currentUser.id,
+            title,
+            description,
+            target_eth,
+            wallet_address
+          })
+        });
+
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.detail || "Failed creating campaign");
+
+        showToast("Campaign successfully created!");
+        closeCampaignModal();
+        await refreshData();
+
+      } catch (err) {
+        showToast(err.message, true);
+      } finally {
+        btn.disabled = false;
+        btn.innerText = "Publish Campaign to Ledger";
+      }
+    }
+
+    function escapeHtml(text) {
+      if (!text) return '';
+      return String(text)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#039;");
+    }
+  </script>
+</body>
+</html>
